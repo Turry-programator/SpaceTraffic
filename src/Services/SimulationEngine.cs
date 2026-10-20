@@ -72,18 +72,7 @@ public class SimulationEngine
         // Generování denní produkce na tělesech
         foreach (var body in Scenario.Bodies)
         {
-            if (body.ProdMax > 0)
-            {
-                int produced = _random.Next(body.ProdMin, body.ProdMax + 1);
-                int emptySpace = body.WarehouseCapacity - body.Warehouse;
-                
-                if (emptySpace == 0) return;
-                
-                if (emptySpace<produced) produced = emptySpace;
-                    
-                body.Warehouse += produced;    
-                
-            }
+            ProcessBodyStep(body);
         }
 
         // Zpracování logiky jednotlivých lodí
@@ -93,6 +82,18 @@ public class SimulationEngine
         }
     }
 
+    private void ProcessBodyStep(Body body)
+    {
+        int produced = _random.Next(body.ProdMin, body.ProdMax + 1);
+        int emptySpace = body.WarehouseCapacity - body.Warehouse;
+
+        if (produced < 0 && body.Warehouse < Math.Abs(produced)) produced = -body.Warehouse; 
+            
+        if (produced > 0 && emptySpace < produced) produced = emptySpace;
+                
+        body.Warehouse += produced;    
+    }
+    
     private void ProcessShipStep(Ship ship)
     {
         if (ship.State == ShipState.Docked)
