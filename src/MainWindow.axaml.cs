@@ -44,9 +44,9 @@ private string ResolveScenarioPath(string scenarioName)
 {
     if (File.Exists(scenarioName)) return scenarioName;
 
-    string fileName = scenarioName.EndsWith(".txt", StringComparison.OrdinalIgnoreCase) 
-        ? scenarioName 
-        : $"{scenarioName}.txt";
+    string fileName = scenarioName.EndsWith(".txt", StringComparison.OrdinalIgnoreCase)
+        ? scenarioName
+        : scenarioName;
 
     string relativeDataPath = Path.Combine("data", fileName);
     if (File.Exists(relativeDataPath)) return relativeDataPath;
@@ -56,6 +56,9 @@ private string ResolveScenarioPath(string scenarioName)
 
     string appDataPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data", fileName);
     if (File.Exists(appDataPath)) return appDataPath;
+    
+    string riderDataPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "data", fileName);
+    if (File.Exists(riderDataPath)) return riderDataPath;
 
     return fileName;
 }

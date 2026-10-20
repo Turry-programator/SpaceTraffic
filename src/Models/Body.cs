@@ -26,6 +26,7 @@ public class Body
     public int Warehouse { get; set; } // Sklad na tělese
     public int ProdMin { get; set; } // Minimální produkce surovin
     public int ProdMax { get; set; } // Maximalní produkce surovin
+    public int WarehouseCapacity { get; set; } // maximální kapacita skladu
 
     public double CurrentAngle { get; set; } // Současný úhel
     public double X { get; set; } // Současná pozice X

@@ -108,7 +108,7 @@ public class SimulationCanvas : Control
 
             context.DrawEllipse(bodyBrush, null, screenPos, sizePx, sizePx);
 
-            DrawLabelAndGauge(context, screenPos, body.Name, body.Warehouse, 1, sizePx);
+            DrawLabelAndGauge(context, screenPos, body.Name, body.Warehouse, body.WarehouseCapacity, sizePx);
         }
 
         // Kreslení lodí
@@ -137,9 +137,19 @@ public class SimulationCanvas : Control
 
     private void DrawLabelAndGauge(DrawingContext context, Point pos, string name, int value, int? maxValue, double offset)
     {
+        string infoStr;
+        Point textPos;
+        if (!maxValue.HasValue || maxValue.Value <= 0)
+        {
+            infoStr = name;
+            textPos = new Point(pos.X - 9, pos.Y + offset + 2);
+            DrawText(context, infoStr, textPos, Brushes.LightGray, 10);
+            return;
+        }
+        
         // Textový popisek
-        string infoStr = $"{name} ({value}/{maxValue})";
-        Point textPos = new Point(pos.X - 20, pos.Y + offset + 2);
+        infoStr = $"{name} ({value}/{maxValue})";
+        textPos = new Point(pos.X - 20, pos.Y + offset + 2);
         DrawText(context, infoStr, textPos, Brushes.LightGray, 10);
 
         // Velikost a pozice teploměru
@@ -147,11 +157,14 @@ public class SimulationCanvas : Control
         double barHeight = 4;
         Point barPos = new Point(pos.X - barWidth / 2, pos.Y + offset + 15);
 
+        
+        
         // Pozadí teploměru
         context.FillRectangle(Brushes.DarkSlateGray, new Rect(barPos, new Size(barWidth, barHeight)));
 
         // Barva teploměru
-        double fillRatio = Math.Min(1.0, (double)value / maxValue.Value);
+        double fillRatio = Math.Clamp((double)value / maxValue.Value, 0.0, 1.0);        
+        
         IBrush fillBrush = fillRatio > 0.8 ? Brushes.Red : (fillRatio > 0.4 ? Brushes.Orange : Brushes.Green);
 
         context.FillRectangle(fillBrush, new Rect(barPos, new Size(barWidth * fillRatio, barHeight)));

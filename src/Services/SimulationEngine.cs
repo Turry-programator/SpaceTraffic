@@ -64,7 +64,7 @@ public class SimulationEngine
         body.Y = body.Parent.Y + (body.OrbitRadius * Math.Sin(rad));
     }
 
-    // 2. Diskrétní simulační krok (volá se 1x za sekundu = 1 simulační den)
+    // Simulační den
     public void PerformSimStep()
     {
         CurrentSimTime = CurrentSimTime.AddDays(1);
@@ -75,7 +75,14 @@ public class SimulationEngine
             if (body.ProdMax > 0)
             {
                 int produced = _random.Next(body.ProdMin, body.ProdMax + 1);
-                body.Warehouse += produced;
+                int emptySpace = body.WarehouseCapacity - body.Warehouse;
+                
+                if (emptySpace == 0) return;
+                
+                if (emptySpace<produced) produced = emptySpace;
+                    
+                body.Warehouse += produced;    
+                
             }
         }
 
@@ -102,19 +109,21 @@ public class SimulationEngine
     {
         if (ship.CurrentBody == null) return;
 
+        int emptySpace = ship.CurrentBody.WarehouseCapacity - ship.CurrentBody.Warehouse;
+        
         // Nejprve probíhá vykládka
-        if (!ship.IsLoading && ship.Cargo > 0)
+        if (!ship.IsLoading && ship.Cargo > 0 && emptySpace > 0)
         {
             ship.IsLoading = false;
             int unloadAmount = Math.Min(ship.Cargo, ship.TransferSpeed);
+            
+            // Pokud je ve skladu meně místa než loď dokáže přenést tak se přenese pouze množství volného místa
+            if (emptySpace < unloadAmount) unloadAmount = emptySpace;
+            
             ship.Cargo -= unloadAmount;
             ship.CurrentBody.Warehouse += unloadAmount;
-
-            if (ship.Cargo > 0)
-            {
-                // Vykládka ještě neskončila, loď zůstává zakotvena
-                return;
-            }
+            
+            return;
         }
 
         // Pokud je loď prázdná, probíhá nakládka
@@ -195,6 +204,7 @@ public class SimulationEngine
             var targetBody = Scenario.Bodies.FirstOrDefault(b => b.Name.Equals(selectedRule.Destination, StringComparison.OrdinalIgnoreCase));
             if (targetBody != null)
             {
+                ship.IsLoading = false;
                 ship.TargetBody = targetBody;
                 ship.CurrentBody = null;
                 ship.State = ShipState.InTransit;
