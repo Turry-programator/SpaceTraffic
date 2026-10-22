@@ -23,6 +23,7 @@ public class SimulationEngine
     // Aktualizace pozic /*/ Vykreslovací smyčka
     public void UpdatePositions(double elapsedDays)
     {
+        double deltaDays = elapsedDays - TotalElapsedDays;
         TotalElapsedDays = elapsedDays;
 
         // Aktualizace pozic všech těles
@@ -38,6 +39,10 @@ public class SimulationEngine
             {
                 ship.X = ship.CurrentBody.X;
                 ship.Y = ship.CurrentBody.Y;
+            }
+            else if (ship.State == ShipState.InTransit)
+            {
+                ProcessInTransitShip(ship, deltaDays);
             }
         }
     }
@@ -99,10 +104,6 @@ public class SimulationEngine
         if (ship.State == ShipState.Docked)
         {
             ProcessDockedShip(ship);
-        }
-        else if (ship.State == ShipState.InTransit)
-        {
-            ProcessInTransitShip(ship);
         }
     }
 
@@ -214,7 +215,7 @@ public class SimulationEngine
         }
     }
 
-    private void ProcessInTransitShip(Ship ship)
+    private void ProcessInTransitShip(Ship ship, double deltaTime)
     {
         if (ship.TargetBody == null) return;
 
@@ -223,8 +224,10 @@ public class SimulationEngine
         double dy = ship.TargetBody.Y - ship.Y;
         double distance = Math.Sqrt(dx * dx + dy * dy);
 
+        double stepSpeed = ship.Speed * deltaTime;
+        
         // Pokud je vzdálenost menší než dolet za 1 den loď zakotví
-        if (distance <= ship.Speed)
+        if (distance <= stepSpeed)
         {
             ship.X = ship.TargetBody.X;
             ship.Y = ship.TargetBody.Y;
@@ -236,8 +239,8 @@ public class SimulationEngine
         else
         {
             // Posun k cílovému tělesu
-            ship.X += (dx / distance) * ship.Speed;
-            ship.Y += (dy / distance) * ship.Speed;
+            ship.X += (dx / distance) * stepSpeed;
+            ship.Y += (dy / distance) * stepSpeed;
         }
     }
 }
