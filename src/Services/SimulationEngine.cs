@@ -226,7 +226,7 @@ public class SimulationEngine
 
         double stepSpeed = ship.Speed * deltaTime;
         
-        // Pokud je vzdálenost menší než dolet za 1 den loď zakotví
+        // Pokud je vzdálenost menší než dolet za deltaTime loď zakotví
         if (distance <= stepSpeed)
         {
             ship.X = ship.TargetBody.X;
