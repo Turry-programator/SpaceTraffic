@@ -32,7 +32,7 @@ public class SimulationEngine
             UpdateBodyPosition(body, TotalElapsedDays);
         }
 
-        // Aktualizace pozic zakotvených lodí
+        // Aktualizace pozic lodí
         foreach (var ship in Scenario.Ships)
         {
             if (ship.State == ShipState.Docked && ship.CurrentBody != null)

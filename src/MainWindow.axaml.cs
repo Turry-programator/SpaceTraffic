@@ -44,21 +44,30 @@ private string ResolveScenarioPath(string scenarioName)
 {
     if (File.Exists(scenarioName)) return scenarioName;
 
-    string fileName = scenarioName.EndsWith(".txt", StringComparison.OrdinalIgnoreCase)
-        ? scenarioName
-        : scenarioName;
+    String fileName = scenarioName;
 
-    string relativeDataPath = Path.Combine("data", fileName);
-    if (File.Exists(relativeDataPath)) return relativeDataPath;
+    for (int i = 0; i < 2; i++)
+    {
+        string relativeDataPath = Path.Combine("data", fileName);
+        if (File.Exists(relativeDataPath)) return relativeDataPath;
 
-    string parentDataPath = Path.Combine("..", "data", fileName);
-    if (File.Exists(parentDataPath)) return parentDataPath;
+        string parentDataPath = Path.Combine("..", "data", fileName);
+        if (File.Exists(parentDataPath)) return parentDataPath;
 
-    string appDataPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data", fileName);
-    if (File.Exists(appDataPath)) return appDataPath;
+        string appDataPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data", fileName);
+        if (File.Exists(appDataPath)) return appDataPath;
     
-    string riderDataPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "data", fileName);
-    if (File.Exists(riderDataPath)) return riderDataPath;
+        string riderDataPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "data", fileName);
+        if (File.Exists(riderDataPath)) return riderDataPath;
+        
+        if (scenarioName.EndsWith(".txt", StringComparison.OrdinalIgnoreCase))
+        {
+            return scenarioName;
+        }
+
+        fileName = $"{scenarioName}.txt";
+    }
+    
 
     return fileName;
 }
