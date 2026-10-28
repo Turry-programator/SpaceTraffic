@@ -111,65 +111,82 @@ public class SimulationEngine
     {
         if (ship.CurrentBody == null) return;
 
-        int emptySpace = ship.CurrentBody.WarehouseCapacity - ship.CurrentBody.Warehouse;
+        int remainingSpeed = ship.TransferSpeed;
         
         // Nejprve probíhá vykládka
-        if (!ship.IsLoading && ship.Cargo > 0 && emptySpace > 0)
+        if (!ship.IsLoading)
         {
-            ship.IsLoading = false;
-            int unloadAmount = Math.Min(ship.Cargo, ship.TransferSpeed);
+            int emptySpace = ship.CurrentBody.WarehouseCapacity - ship.CurrentBody.Warehouse;
+
+            int unloadAmount = Math.Min(remainingSpeed, Math.Min(ship.Cargo, emptySpace));
             
-            // Pokud je ve skladu meně místa než loď dokáže přenést tak se přenese pouze množství volného místa
-            if (emptySpace < unloadAmount) unloadAmount = emptySpace;
-            
-            ship.Cargo -= unloadAmount;
-            ship.CurrentBody.Warehouse += unloadAmount;
-            
-            return;
+            // Pokud loď nemůže vyložit stejné množství jako transfer speed tak vyloží co může a zbytek naloží
+            if (unloadAmount > 0)
+            {
+                ship.Cargo -= unloadAmount;
+                ship.CurrentBody.Warehouse += unloadAmount;
+                remainingSpeed -= unloadAmount;
+            }
+
+            if (ship.Cargo == 0 || remainingSpeed > 0)
+            {
+                ship.IsLoading = true;
+            }
+            else
+            {
+                return;
+            }
         }
 
-        // Pokud je loď prázdná, probíhá nakládka
-        ship.IsLoading = true;
-        ship.DaysLoading++;
-
-        int spaceLeft = ship.Capacity - ship.Cargo;
-        int canTake = Math.Min(spaceLeft, ship.TransferSpeed);
-        int actualTaken = Math.Min(canTake, ship.CurrentBody.Warehouse);
-
-        ship.Cargo += actualTaken;
-        ship.CurrentBody.Warehouse -= actualTaken;
-
-        // Vyhodnocení strategie /*/ Ukončení nakládky
-        bool finishLoading = false;
-
-        switch (ship.Strategy)
+        // Nakládka
+        if (ship.IsLoading && remainingSpeed > 0)
         {
-            case ShipStrategy.FULL:
-                // Odletí pokud je loď plně naložená
-                finishLoading = (ship.Cargo == ship.Capacity);
-                break;
+            ship.DaysLoading++;
 
-            case ShipStrategy.IMMEDIATE:
-                // Odletí pokud je loď plně naložená nebo těleso nemá dostatečný zásoby aby mohla další den naložit maximální počet jednotek
-                if (ship.Cargo == ship.Capacity || actualTaken < canTake)
-                {
-                    finishLoading = true;
-                }
-                break;
+            int spaceLeft = ship.Capacity - ship.Cargo;
+            int canTake = Math.Min(spaceLeft, remainingSpeed);
+            int actualTaken = Math.Min(canTake, ship.CurrentBody.Warehouse);
 
-            case ShipStrategy.MAX_LOADTIME:
-                // Odletí pokud je loď plně naložená nebo dosáhla maximálního počtu dní nakládání
-                if (ship.Cargo == ship.Capacity || ship.DaysLoading > ship.MaxLoadTime)
-                {
-                    finishLoading = true;
-                }
-                break;
+            ship.Cargo += actualTaken;
+            ship.CurrentBody.Warehouse -= actualTaken;
+            remainingSpeed -= actualTaken;
         }
 
-        // Pokud nakládka skončila a loď má alespoň nějaký náklad (nebo se rozhodla odletět)
-        if (finishLoading)
+
+        if (ship.IsLoading)
         {
-            SelectNextDestinationAndStart(ship);
+            // Vyhodnocení strategie /*/ Ukončení nakládky
+            bool finishLoading = false;
+
+            switch (ship.Strategy)
+            {
+                case ShipStrategy.FULL:
+                    // Odletí pokud je loď plně naložená
+                    finishLoading = (ship.Cargo == ship.Capacity);
+                    break;
+
+                case ShipStrategy.IMMEDIATE:
+                    // Odletí pokud je loď plně naložená nebo tento den nebyla schopná naložit max. množství
+                    if (ship.Cargo == ship.Capacity || remainingSpeed > 0)
+                    {
+                        finishLoading = true;
+                    }
+                    break;
+
+                case ShipStrategy.MAX_LOADTIME:
+                    // Odletí pokud je loď plně naložená nebo dosáhla maximálního počtu dní nakládání
+                    if (ship.Cargo == ship.Capacity || ship.DaysLoading > ship.MaxLoadTime)
+                    {
+                        finishLoading = true;
+                    }
+                    break;
+            }
+            
+            // Pokud nakládka skončila a loď má alespoň nějaký náklad (nebo se rozhodla odletět)
+            if (finishLoading)
+            {
+                SelectNextDestinationAndStart(ship);
+            }
         }
     }
 
