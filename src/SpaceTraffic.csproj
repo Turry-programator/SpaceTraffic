@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <AvaloniaResource Include="..\images\**" Link="images\%(RecursiveDir)%(FileName)%(Extension)" />
     <PackageReference Include="Avalonia" Version="12.1.2" />
     <PackageReference Include="Avalonia.Desktop" Version="12.1.2" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.2" />

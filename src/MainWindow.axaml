@@ -1,28 +1,17 @@
-<!--
-<Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:SpaceTraffic;assembly=SpaceTraffic"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"
-        x:Class="SpaceTraffic.MainWindow"
-        Title="&lt;Osobni cislo &gt;  - Semestrální práce KIV/UPG 2026/2027">
-  <Grid>
-    <local:MainView/>
-  </Grid>
-</Window>
--->
-<Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:controls="clr-namespace:SpaceTraffic.Controls"
-        x:Class="SpaceTraffic.MainWindow"
-        Title="SpaceTraffic - Vesmírná Doprava"
-        Width="1280" Height="720"
-        MinWidth="800" MinHeight="600"
-        WindowStartupLocation="CenterScreen"
-        WindowState="Maximized">
-
+<Window xmlns="https://github.com/avaloniaui" 
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" 
+        xmlns:controls="clr-namespace:SpaceTraffic.Controls" 
+        x:Class="SpaceTraffic.MainWindow" 
+        Title="&lt; A25B0210P &gt;  - Semestrální práce KIV/UPG 2026/2027"
+        Width="1280" Height="720" 
+        MinWidth="800" MinHeight="600" 
+        WindowStartupLocation="CenterScreen" 
+        WindowState="Maximized"> 
+    
     <Grid>
+        <Image Source="avares://SpaceTraffic/images/space_background.png" 
+               Stretch="UniformToFill" />
+        
         <controls:SimulationCanvas x:Name="SimCanvas" />
     </Grid>
 

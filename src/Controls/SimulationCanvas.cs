@@ -58,16 +58,13 @@ public class SimulationCanvas : Control
     {
         base.Render(context);
 
-        // Pozadí
-        context.FillRectangle(Brushes.Black, new Rect(Bounds.Size));
-
         if (_engine == null || !_engine.Scenario.Bodies.Any()) return;
 
         // Vypočítat hranice světa pro automatické přizpůsobení okno
         double maxOrbit = _engine.Scenario.Bodies.Max(b => b.OrbitRadius) + 1.0;
         // Velikost vesmíru bude větší o půlku poloměru největší oběžné dráhy  
-        double worldWidth = maxOrbit * 2.5;
-        double worldHeight = maxOrbit * 2.5;
+        double worldWidth = maxOrbit * 2.1;
+        double worldHeight = maxOrbit * 2.1;
 
         // Zachování poměru stran
         double scale = Math.Min(Bounds.Width / worldWidth, Bounds.Height / worldHeight);
