@@ -57,7 +57,7 @@ Mars           Ceres          15
 Mars           Moon           15
 Mars           Titan          10
 
-Phobos         Mars             60
+Phobos         Mars            60
 Phobos         Earth            20
 Phobos         Ceres            20
 
@@ -68,7 +68,7 @@ Ceres          Astra            15
 Ceres          Borealis         10
 Ceres          Ganymede         10
 
-Vesta          Earth             30
+Vesta          Earth            30
 Vesta          Ceres             25
 Vesta          Mars              20
 Vesta          Ganymede          15
@@ -78,13 +78,13 @@ Astra          Earth             40
 Astra          Moon              20
 Astra          Mars              15
 Astra          Ceres             15
-Astra          Borealis          10
+Astra          Borealis           10
 
 Borealis       Earth             40
 Borealis       Moon              20
 Borealis       Mars              15
 Borealis       Ceres             15
-Borealis       Astra             10
+Borealis       Astra              10
 
 Europa         Earth             30
 Europa         Ganymede          25
@@ -100,7 +100,7 @@ Ganymede       Ceres             10
 Ganymede       Titan             10
 
 Callisto       Earth             25
-Callisto       Europa            20
+Callisto       Europa             20
 Callisto       Ganymede          20
 Callisto       Mars              15
 Callisto       Ceres             10
@@ -117,7 +117,7 @@ Enceladus      Titan              30
 Enceladus      Earth              25
 Enceladus      Mars               15
 Enceladus      Ceres              15
-Enceladus      Ganymede           15
+Enceladus      Ganymede            15
 
 
 [SHIPS]

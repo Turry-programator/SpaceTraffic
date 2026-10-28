@@ -19,12 +19,9 @@
 [BODIES]
 # name        type       size    parent       orbit_radius  initial_angle  angular_speed  warehouse  prod_min  prod_max
 Sun           star       1.50    -            0.00          0              0.000000       0          0         0
-Earth         planet     1.00    Sun          3.00          20             0.986301       500        0         0
-#Earth         planet     1.00    Sun          3.00          20             0.986301       500        5         15
-Moon          moon       0.27    Earth        0.55          130            13.186813      150        0         0
-#Moon          moon       0.27    Earth        0.55          130            13.186813      150        1         5
-Mars          planet     0.53    Sun          4.20          155            0.523220       300        0         0
-#Mars          planet     0.53    Sun          4.20          155            0.523220       300        3         10
+Earth         planet     1.00    Sun          3.00          20             0.986301       500        5         15
+Moon          moon       0.27    Earth        0.55          130            13.186813      150        1         5
+Mars          planet     0.53    Sun          4.20          155            0.523220       300        3         10
 
 [DESTINATIONS]
 # source       destination   probability
@@ -38,5 +35,4 @@ Mars           Earth          100
 
 [SHIPS]
 # name       speed    start       capacity   transfer_speed  strategy       max_loadtime
-Falcon       1.150    Earth       20         20              FULL           0
-Hermes       1.100    Mars        40         8               MAX_LOADTIME   3
+Falcon       0.150    Earth       20         10              FULL           0
