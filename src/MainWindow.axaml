@@ -2,17 +2,130 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" 
         xmlns:controls="clr-namespace:SpaceTraffic.Controls" 
         x:Class="SpaceTraffic.MainWindow" 
-        Title="&lt; A25B0210P &gt;  - Semestrální práce KIV/UPG 2026/2027"
+        Title="&lt; A25B0210P &gt; Semestrální práce KIV/UPG 2026/2027"
         Width="1280" Height="720" 
         MinWidth="800" MinHeight="600" 
         WindowStartupLocation="CenterScreen" 
         WindowState="Maximized"> 
     
     <Grid>
+        <!-- 1. vrstva: Pozadí přes celé okno -->
         <Image Source="avares://SpaceTraffic/images/space_background.png" 
                Stretch="UniformToFill" />
         
-        <controls:SimulationCanvas x:Name="SimCanvas" />
-    </Grid>
+        <!-- 2. vrstva: Hlavní simulační plátno přes celou plochu -->
+        <controls:SimulationCanvas x:Name="SimCanvas" 
+                                   Focusable="True" />
 
+        <!-- 3. vrstva: Plovoucí HUD panely v pravém okraji přes plátno -->
+        <Grid RowDefinitions="*, Auto" 
+              HorizontalAlignment="Right" 
+              Width="310" 
+              Margin="16">
+
+            <!-- Horní plovoucí oblast: nápověda a graf skladu -->
+            <StackPanel x:Name="InfoPanelsContainer" 
+                        Grid.Row="0" 
+                        Spacing="12" 
+                        VerticalAlignment="Top">
+                
+                <!-- Nápověda (skryje se po výběru tělesa) -->
+                <Border x:Name="HintPanel"
+                        Background="#CC101522" 
+                        BorderBrush="#33FFFFFF" 
+                        BorderThickness="1" 
+                        CornerRadius="10" 
+                        Padding="12">
+                    <TextBlock Text="Klikněte na těleso pro zobrazení vývoje skladu v čase."
+                               Foreground="#B3FFFFFF"
+                               FontSize="12"
+                               TextWrapping="Wrap" />
+                </Border>
+
+                <!-- Karta s grafem skladu vybraného tělesa -->
+                <Border x:Name="BodyChartPanel"
+                        IsVisible="False"
+                        Background="#CC101522" 
+                        BorderBrush="#33FFFFFF" 
+                        BorderThickness="1" 
+                        CornerRadius="10" 
+                        Padding="12">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="*, Auto">
+                            <TextBlock x:Name="BodyChartTitle"
+                                       Grid.Column="0"
+                                       Text="Časový průběh"
+                                       FontWeight="Bold"
+                                       Foreground="White"
+                                       FontSize="13"
+                                       VerticalAlignment="Center" />
+                            <Button Grid.Column="1"
+                                    Content="✕"
+                                    Click="OnCloseBodyChartClick"
+                                    Padding="6,2"
+                                    Focusable="False" />
+                        </Grid>
+
+                        <controls:WarehouseChartControl x:Name="WarehouseChart" 
+                                                        Height="175" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Spodní plovoucí kartička: Ovládání rychlosti a pauzy simulace -->
+            <Border Grid.Row="1" 
+                    Background="#CC101522" 
+                    BorderBrush="#33FFFFFF" 
+                    BorderThickness="1" 
+                    CornerRadius="10" 
+                    Padding="12">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Rychlost simulace" 
+                               FontWeight="Bold" 
+                               Foreground="White" 
+                               FontSize="14" />
+
+                    <!-- Tlačítko Pauza + rychlé předvolby -->
+                    <Grid ColumnDefinitions="*, Auto, Auto, Auto, Auto">
+                        <Button x:Name="PauseButton" 
+                                Grid.Column="0"
+                                Content="⏸ Pauza" 
+                                Click="OnPauseClick" 
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center"
+                                Margin="0,0,6,0"
+                                Focusable="False" />
+                        
+                        <Button Grid.Column="1" Content="0.5×" Tag="0.5" Click="OnSpeedPresetClick" Margin="0,0,4,0" Focusable="False" />
+                        <Button Grid.Column="2" Content="1×"   Tag="1.0" Click="OnSpeedPresetClick" Margin="0,0,4,0" Focusable="False" />
+                        <Button Grid.Column="3" Content="2×"   Tag="2.0" Click="OnSpeedPresetClick" Margin="0,0,4,0" Focusable="False" />
+                        <Button Grid.Column="4" Content="5×"   Tag="5.0" Click="OnSpeedPresetClick" Focusable="False" />
+                    </Grid>
+
+                    <!-- Plynulý posuvník rychlosti -->
+                    <Grid ColumnDefinitions="*, Auto">
+                        <Slider x:Name="SpeedSlider"
+                                Grid.Column="0"
+                                Minimum="0.1"
+                                Maximum="10.0"
+                                Value="1.0"
+                                TickFrequency="0.1"
+                                IsSnapToTickEnabled="True"
+                                Focusable="False"
+                                ValueChanged="OnSpeedSliderChanged" />
+                        
+                        <TextBlock x:Name="SpeedLabel"
+                                   Grid.Column="1"
+                                   Text="1.0×"
+                                   Foreground="White"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center"
+                                   HorizontalAlignment="Right"
+                                   Margin="10,0,0,0"
+                                   Width="38" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
 </Window>

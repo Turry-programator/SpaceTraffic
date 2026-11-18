@@ -5,26 +5,80 @@ using SpaceTraffic.Models;
 
 namespace SpaceTraffic.Services;
 
+public readonly record struct WarehouseSample(DateTime Date, int Warehouse);
+
 public class SimulationEngine
 {
     public Scenario Scenario { get; private set; }
     public DateTime CurrentSimTime { get; private set; } = new DateTime(2026, 9, 21);
     
     public double TotalElapsedDays { get; private set; } = 0.0; // Počítadlo uplynulých dnů
+    public double TimeScale { get; set; } = 1.0;                // Rychlost simulace
+    public bool IsPaused { get; set; } = false;                 // Stav pauzy
+    
+    private double _targetSimDays = 0.0;
+    private int _completedSimDays = 0; // Počet už vyhodnocených celých simulačních dnů
     private readonly Random _random = new();
+    
+    public Body? SelectedBody { get; private set; }
+    private readonly Dictionary<Body, List<WarehouseSample>> _bodyHistories = new();
+
+    public IReadOnlyList<WarehouseSample> SelectedBodyHistory =>
+        SelectedBody != null && _bodyHistories.TryGetValue(SelectedBody, out var history)
+            ? history
+            : Array.Empty<WarehouseSample>();
+
+    public event Action? SimStepCompleted;
 
     // Konstruktor pro načtení celého scénáře
     public SimulationEngine(Scenario scenario)
     {
         Scenario = scenario;
-        UpdatePositions(0.0);
-    }
 
-    // Aktualizace pozic /*/ Vykreslovací smyčka
-    public void UpdatePositions(double elapsedDays)
+        // Založení historie a uložení počátečního stavu (den 0) pro všechna tělesa
+        foreach (var body in Scenario.Bodies)
+        {
+            _bodyHistories[body] = new List<WarehouseSample>
+            {
+                new WarehouseSample(CurrentSimTime, body.Warehouse)
+            };
+        }
+
+        StepMovementTo(0.0);
+    }
+    
+    // Zavolá se po kliknutí na těleso
+    public void SelectBody(Body? body)
     {
-        double deltaDays = elapsedDays - TotalElapsedDays;
-        TotalElapsedDays = elapsedDays;
+        SelectedBody = body;
+    }
+    
+    // Aktualizace pozic i vyhodnocení celých simulačních dnů podle uplynulého času
+    public void AdvanceTime(double realDeltaSeconds)
+    {
+        if (IsPaused || TimeScale <= 0.0) return;
+
+        _targetSimDays += realDeltaSeconds * TimeScale;
+        
+        // Spustí similační den - tolikrát kolik uběhlo sekund i během záseku
+        while (_completedSimDays + 1 <= _targetSimDays)
+        {
+            _completedSimDays++;
+            StepMovementTo(_completedSimDays);
+            PerformSimStep();
+        }
+
+        // Spustí vykreslovací smyčku
+        StepMovementTo(_targetSimDays);
+    }
+    
+    // Aktualizace pozic /*/ Vykreslovací smyčka
+    public void StepMovementTo(double targetElapsedDays)
+    {
+        double deltaDays = targetElapsedDays - TotalElapsedDays;
+        if (deltaDays < 0) return;
+        
+        TotalElapsedDays = targetElapsedDays;
 
         // Aktualizace pozic všech těles
         foreach (var body in Scenario.Bodies)
@@ -78,6 +132,11 @@ public class SimulationEngine
         foreach (var body in Scenario.Bodies)
         {
             ProcessBodyStep(body);
+
+            if (_bodyHistories.TryGetValue(body, out var history))
+            {
+                history.Add(new WarehouseSample(CurrentSimTime, body.Warehouse));
+            }
         }
 
         // Zpracování logiky jednotlivých lodí
@@ -85,6 +144,8 @@ public class SimulationEngine
         {
             ProcessShipStep(ship);
         }
+
+        SimStepCompleted?.Invoke();
     }
 
     private void ProcessBodyStep(Body body)

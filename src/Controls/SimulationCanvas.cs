@@ -15,21 +15,13 @@ public class SimulationCanvas : Control
 {
     private SimulationEngine? _engine;
     private readonly Stopwatch _realStopwatch = new();
-    private readonly DispatcherTimer _simTimer;
     private readonly DispatcherTimer _renderTimer;
+    
+    public event Action? BodySelected;
 
+    public SimulationEngine? Engine => _engine;
     public SimulationCanvas()
     {
-        // Časovač pro simulační den
-        _simTimer = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromSeconds(1)
-        };
-        _simTimer.Tick += (s, e) =>
-        {
-            _engine?.PerformSimStep();
-        };
-
         // Časovač pro plynulé vykreslování
         _renderTimer = new DispatcherTimer
         {
@@ -39,8 +31,10 @@ public class SimulationCanvas : Control
         {
             if (_engine != null)
             {
-                double elapsedDays = _realStopwatch.Elapsed.TotalSeconds;
-                _engine.UpdatePositions(elapsedDays);
+                double realDeltaSeconds = _realStopwatch.Elapsed.TotalSeconds;
+                _realStopwatch.Restart();
+
+                _engine.AdvanceTime(realDeltaSeconds);
                 InvalidateVisual();
             }
         };
@@ -50,7 +44,6 @@ public class SimulationCanvas : Control
     {
         _engine = engine;
         _realStopwatch.Restart();
-        _simTimer.Start();
         _renderTimer.Start();
     }
 
@@ -89,10 +82,17 @@ public class SimulationCanvas : Control
         }
 
         // Kreslení těles
+        // Kreslení těles
+        var selectionPen = new Pen(Brushes.Cyan, 2);
         foreach (var body in _engine.Scenario.Bodies)
         {
             Point screenPos = ToScreen(body.X, body.Y);
             double sizePx = Math.Max(6, body.Size * scale * 0.35);
+
+            if (body == _engine.SelectedBody)
+            {
+                context.DrawEllipse(null, selectionPen, screenPos, sizePx + 4, sizePx + 4);
+            }
 
             IBrush bodyBrush = body.Type switch
             {
@@ -179,5 +179,53 @@ public class SimulationCanvas : Control
             brush
         );
         context.DrawText(formattedText, pos);
+    }
+    
+    private (double scale, Point center) GetTransform()
+    {
+        double maxOrbit = _engine!.Scenario.Bodies.Max(b => b.OrbitRadius) + 1.0;
+        double worldWidth = maxOrbit * 2.1;
+        double worldHeight = maxOrbit * 2.1;
+        double scale = Math.Min(Bounds.Width / worldWidth, Bounds.Height / worldHeight);
+        Point center = new Point(Bounds.Width / 2, Bounds.Height / 2);
+        return (scale, center);
+    }
+
+    protected override void OnPointerPressed(Avalonia.Input.PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+
+        if (_engine == null || !_engine.Scenario.Bodies.Any()) return;
+
+        Focus();
+        Point clickPos = e.GetPosition(this);
+        var (scale, center) = GetTransform();
+
+        Body? clickedBody = null;
+        double closestDist = double.MaxValue;
+
+        foreach (var body in _engine.Scenario.Bodies)
+        {
+            Point screenPos = new Point(center.X + body.X * scale, center.Y - body.Y * scale);
+            double sizePx = Math.Max(6, body.Size * scale * 0.35);
+            double hitRadius = Math.Max(14, sizePx + 6); // Tolerance kliknutí v pixelech
+
+            double dx = clickPos.X - screenPos.X;
+            double dy = clickPos.Y - screenPos.Y;
+            double dist = Math.Sqrt(dx * dx + dy * dy);
+
+            if (dist <= hitRadius && dist < closestDist)
+            {
+                closestDist = dist;
+                clickedBody = body;
+            }
+        }
+
+        if (clickedBody != null)
+        {
+            _engine.SelectBody(clickedBody);
+            BodySelected?.Invoke();
+            InvalidateVisual();
+        }
     }
 }

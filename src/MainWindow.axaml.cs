@@ -1,6 +1,10 @@
 using System;
+using System.Globalization;
 using System.IO;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 
 namespace SpaceTraffic;
 
@@ -33,11 +37,85 @@ private void MainWindow_Opened(object? sender, EventArgs e)
         var scenario = Services.ScenarioParser.Parse(scenarioPath);
         var engine = new Services.SimulationEngine(scenario);
         SimCanvas.InitializeSimulation(engine);
+        SimCanvas.Focus();
+        SimCanvas.BodySelected += UpdateBodyChartUI;
+        engine.SimStepCompleted += () =>
+        {
+            if (SimCanvas.Engine?.SelectedBody != null)
+            {
+                WarehouseChart.UpdateData(SimCanvas.Engine.SelectedBodyHistory);
+            }
+        };
     }
     catch (Exception ex)
     {
         Console.WriteLine($"Chyba při načítání scénáře: {ex.Message}");
     }
+}
+
+private void TogglePause()
+{
+    if (SimCanvas?.Engine == null) return;
+
+    SimCanvas.Engine.IsPaused = !SimCanvas.Engine.IsPaused;
+    PauseButton.Content = SimCanvas.Engine.IsPaused ? "▶ Pokračovat" : "⏸ Pauza";
+}
+
+private void OnPauseClick(object? sender, RoutedEventArgs e)
+{
+    TogglePause();
+}
+
+private void OnSpeedSliderChanged(object? sender, RangeBaseValueChangedEventArgs e)
+{
+    if (SimCanvas?.Engine == null || SpeedLabel == null) return;
+
+    double newSpeed = Math.Round(e.NewValue, 1);
+    SimCanvas.Engine.TimeScale = newSpeed;
+    SpeedLabel.Text = $"{newSpeed:0.0}×";
+}
+
+private void OnSpeedPresetClick(object? sender, RoutedEventArgs e)
+{
+    if (sender is Button btn && btn.Tag is string tagStr &&
+        double.TryParse(tagStr, CultureInfo.InvariantCulture, out double speed))
+    {
+        SpeedSlider.Value = speed;
+    }
+}
+
+protected override void OnKeyDown(KeyEventArgs e)
+{
+    base.OnKeyDown(e);
+
+    if (e.Key == Key.Space)
+    {
+        TogglePause();
+        e.Handled = true;
+    }
+}
+
+private void UpdateBodyChartUI()
+{
+    var engine = SimCanvas?.Engine;
+    if (engine?.SelectedBody == null)
+    {
+        BodyChartPanel.IsVisible = false;
+        HintPanel.IsVisible = true;
+        return;
+    }
+
+    HintPanel.IsVisible = false;
+    BodyChartPanel.IsVisible = true;
+    BodyChartTitle.Text = $"Sklad: {engine.SelectedBody.Name} (max {engine.SelectedBody.WarehouseCapacity})";
+    WarehouseChart.UpdateData(engine.SelectedBodyHistory);
+}
+
+private void OnCloseBodyChartClick(object? sender, RoutedEventArgs e)
+{
+    SimCanvas?.Engine?.SelectBody(null);
+    SimCanvas?.InvalidateVisual();
+    UpdateBodyChartUI();
 }
 
 private string ResolveScenarioPath(string scenarioName)
