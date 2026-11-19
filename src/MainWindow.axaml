@@ -23,100 +23,155 @@
               Width="310" 
               Margin="16">
 
-            <!-- Horní plovoucí oblast: nápověda, graf skladu a legenda heat mapy -->
-            <StackPanel x:Name="InfoPanelsContainer" 
-                        Grid.Row="0" 
-                        Spacing="12" 
-                        VerticalAlignment="Top">
-                
-                <!-- Nápověda (skryje se po výběru tělesa) -->
-                <Border x:Name="HintPanel"
-                        Background="#CC101522" 
-                        BorderBrush="#33FFFFFF" 
-                        BorderThickness="1" 
-                        CornerRadius="10" 
-                        Padding="12">
-                    <TextBlock Text="Klikněte na těleso pro zobrazení vývoje skladu v čase."
-                               Foreground="#B3FFFFFF"
-                               FontSize="12"
-                               TextWrapping="Wrap" />
-                </Border>
+            <!-- Horní plovoucí oblast: všechny informační karty pěkně pod sebou -->
+            <ScrollViewer Grid.Row="0" 
+                          VerticalAlignment="Top" 
+                          VerticalScrollBarVisibility="Auto"
+                          Margin="0,0,0,12">
+                <StackPanel x:Name="InfoPanelsContainer" Spacing="12">
+                    
+                    <!-- Nápověda -->
+                    <Border x:Name="HintPanel"
+                            Background="#CC101522" 
+                            BorderBrush="#33FFFFFF" 
+                            BorderThickness="1" 
+                            CornerRadius="10" 
+                            Padding="12">
+                        <TextBlock Text="Klikněte na loď nebo těleso pro zobrazení detailů."
+                                   Foreground="#B3FFFFFF"
+                                   FontSize="12"
+                                   TextWrapping="Wrap" />
+                    </Border>
 
-                <!-- Karta s grafem skladu vybraného tělesa -->
-                <Border x:Name="BodyChartPanel"
-                        IsVisible="False"
-                        Background="#CC101522" 
-                        BorderBrush="#33FFFFFF" 
-                        BorderThickness="1" 
-                        CornerRadius="10" 
-                        Padding="12">
-                    <StackPanel Spacing="8">
-                        <Grid ColumnDefinitions="*, Auto">
-                            <TextBlock x:Name="BodyChartTitle"
-                                       Grid.Column="0"
-                                       Text="Časový průběh"
-                                       FontWeight="Bold"
-                                       Foreground="White"
-                                       FontSize="13"
-                                       VerticalAlignment="Center" />
-                            <Button Grid.Column="1"
-                                    Content="✕"
-                                    Click="OnCloseBodyChartClick"
-                                    Padding="6,2"
+                    <!-- Karta vybrané lodi -->
+                    <Border x:Name="ShipDetailPanel"
+                            IsVisible="False"
+                            Background="#CC101522" 
+                            BorderBrush="#33FFFFFF" 
+                            BorderThickness="1" 
+                            CornerRadius="10" 
+                            Padding="12">
+                        <StackPanel Spacing="6">
+                            <Grid ColumnDefinitions="*, Auto">
+                                <TextBlock x:Name="ShipTitle"
+                                           Grid.Column="0"
+                                           Text="Vybraná loď"
+                                           FontWeight="Bold"
+                                           Foreground="White"
+                                           FontSize="13"
+                                           VerticalAlignment="Center" />
+                                <Button Grid.Column="1"
+                                        Content="✕"
+                                        Click="OnCloseShipDetailClick"
+                                        Padding="6,2"
+                                        Focusable="False" />
+                            </Grid>
+
+                            <Grid ColumnDefinitions="85, *" RowDefinitions="Auto, Auto, Auto, Auto, Auto">
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="Stav:" Foreground="Silver" FontSize="12" />
+                                <TextBlock x:Name="ShipStateText" Grid.Row="0" Grid.Column="1" Foreground="White" FontSize="12" />
+
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Trasa:" Foreground="Silver" FontSize="12" />
+                                <TextBlock x:Name="ShipRouteText" Grid.Row="1" Grid.Column="1" Foreground="White" FontSize="12" />
+
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="Náklad:" Foreground="Silver" FontSize="12" />
+                                <TextBlock x:Name="ShipCargoText" Grid.Row="2" Grid.Column="1" Foreground="White" FontSize="12" />
+
+                                <TextBlock Grid.Row="3" Grid.Column="0" Text="Rychlost:" Foreground="Silver" FontSize="12" />
+                                <TextBlock x:Name="ShipSpeedText" Grid.Row="3" Grid.Column="1" Foreground="White" FontSize="12" />
+
+                                <TextBlock Grid.Row="4" Grid.Column="0" Text="ETA:" Foreground="Silver" FontSize="12" />
+                                <TextBlock x:Name="ShipEtaText" Grid.Row="4" Grid.Column="1" Foreground="Cyan" FontWeight="Bold" FontSize="12" />
+                            </Grid>
+
+                            <StackPanel Spacing="3" Margin="0,4,0,0">
+                                <TextBlock Text="Trajektorie:" Foreground="Silver" FontSize="11" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Border Width="24" Height="2" Background="LimeGreen" VerticalAlignment="Center" />
+                                    <TextBlock Text="již uletěná část" Foreground="LightGray" FontSize="11" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="- - - -" Foreground="DeepSkyBlue" FontWeight="Bold" FontSize="11" VerticalAlignment="Center" />
+                                    <TextBlock Text="plánovaná část" Foreground="LightGray" FontSize="11" />
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Karta s grafem skladu vybraného tělesa -->
+                    <Border x:Name="BodyChartPanel"
+                            IsVisible="False"
+                            Background="#CC101522" 
+                            BorderBrush="#33FFFFFF" 
+                            BorderThickness="1" 
+                            CornerRadius="10" 
+                            Padding="12">
+                        <StackPanel Spacing="8">
+                            <Grid ColumnDefinitions="*, Auto">
+                                <TextBlock x:Name="BodyChartTitle"
+                                           Grid.Column="0"
+                                           Text="Časový průběh"
+                                           FontWeight="Bold"
+                                           Foreground="White"
+                                           FontSize="13"
+                                           VerticalAlignment="Center" />
+                                <Button Grid.Column="1"
+                                        Content="✕"
+                                        Click="OnCloseBodyChartClick"
+                                        Padding="6,2"
+                                        Focusable="False" />
+                            </Grid>
+
+                            <controls:WarehouseChartControl x:Name="WarehouseChart" 
+                                                            Height="175" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Karta s legendou heat mapy provozu -->
+                    <Border Background="#CC101522" 
+                            BorderBrush="#33FFFFFF" 
+                            BorderThickness="1" 
+                            CornerRadius="10" 
+                            Padding="12">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Mapa dopravy" 
+                                       FontWeight="Bold" 
+                                       Foreground="White" 
+                                       FontSize="13" />
+
+                            <Border Height="12" CornerRadius="4">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
+                                        <GradientStop Color="#66008CFF" Offset="0.0" />
+                                        <GradientStop Color="#8800DC64" Offset="0.33" />
+                                        <GradientStop Color="#99FFDC00" Offset="0.66" />
+                                        <GradientStop Color="#B4FF2D1E" Offset="1.0" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+
+                            <Grid ColumnDefinitions="*, *, *, *, *">
+                                <TextBlock Grid.Column="0" Text="0"  Foreground="Silver" FontSize="10" HorizontalAlignment="Left" />
+                                <TextBlock x:Name="LegendTick1" Grid.Column="1" Text="2"  Foreground="Silver" FontSize="10" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="LegendTick2" Grid.Column="2" Text="5"  Foreground="Silver" FontSize="10" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="LegendTick3" Grid.Column="3" Text="8"  Foreground="Silver" FontSize="10" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="LegendTick4" Grid.Column="4" Text="10+" Foreground="Silver" FontSize="10" HorizontalAlignment="Right" />
+                            </Grid>
+
+                            <TextBlock Text="Počet lodí přes segment" 
+                                       Foreground="#99FFFFFF" 
+                                       FontSize="10" />
+
+                            <Button x:Name="ToggleHeatmapButton"
+                                    Content="M – vypnout mapu"
+                                    Click="OnToggleHeatmapClick"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center"
                                     Focusable="False" />
-                        </Grid>
-
-                        <controls:WarehouseChartControl x:Name="WarehouseChart" 
-                                                        Height="175" />
-                    </StackPanel>
-                </Border>
-
-                <!-- Karta s legendou heat mapy provozu -->
-                <Border Background="#CC101522" 
-                        BorderBrush="#33FFFFFF" 
-                        BorderThickness="1" 
-                        CornerRadius="10" 
-                        Padding="12">
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="Mapa dopravy" 
-                                   FontWeight="Bold" 
-                                   Foreground="White" 
-                                   FontSize="13" />
-
-                        <!-- Barevný gradient legendy -->
-                        <Border Height="12" CornerRadius="4">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
-                                    <GradientStop Color="#66008CFF" Offset="0.0" />
-                                    <GradientStop Color="#8800DC64" Offset="0.33" />
-                                    <GradientStop Color="#99FFDC00" Offset="0.66" />
-                                    <GradientStop Color="#B4FF2D1E" Offset="1.0" />
-                                </LinearGradientBrush>
-                            </Border.Background>
-                        </Border>
-
-                        <!-- Číselné hodnoty legendy -->
-                        <Grid ColumnDefinitions="*, *, *, *, *">
-                            <TextBlock Grid.Column="0" Text="0"  Foreground="Silver" FontSize="10" HorizontalAlignment="Left" />
-                            <TextBlock x:Name="LegendTick1" Grid.Column="1" Text="2"  Foreground="Silver" FontSize="10" HorizontalAlignment="Center" />
-                            <TextBlock x:Name="LegendTick2" Grid.Column="2" Text="5"  Foreground="Silver" FontSize="10" HorizontalAlignment="Center" />
-                            <TextBlock x:Name="LegendTick3" Grid.Column="3" Text="8"  Foreground="Silver" FontSize="10" HorizontalAlignment="Center" />
-                            <TextBlock x:Name="LegendTick4" Grid.Column="4" Text="10+" Foreground="Silver" FontSize="10" HorizontalAlignment="Right" />
-                        </Grid>
-
-                        <TextBlock Text="Počet lodí přes segment" 
-                                   Foreground="#99FFFFFF" 
-                                   FontSize="10" />
-
-                        <Button x:Name="ToggleHeatmapButton"
-                                Content="M – vypnout mapu"
-                                Click="OnToggleHeatmapClick"
-                                HorizontalAlignment="Stretch"
-                                HorizontalContentAlignment="Center"
-                                Focusable="False" />
-                    </StackPanel>
-                </Border>
-            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
 
             <!-- Spodní plovoucí kartička: Ovládání rychlosti a pauzy simulace -->
             <Border Grid.Row="1" 
@@ -131,7 +186,6 @@
                                Foreground="White" 
                                FontSize="14" />
 
-                    <!-- Tlačítko Pauza + rychlé předvolby -->
                     <Grid ColumnDefinitions="*, Auto, Auto, Auto, Auto">
                         <Button x:Name="PauseButton" 
                                 Grid.Column="0"
@@ -148,7 +202,6 @@
                         <Button Grid.Column="4" Content="5×"   Tag="5.0" Click="OnSpeedPresetClick" Focusable="False" />
                     </Grid>
 
-                    <!-- Plynulý posuvník rychlosti -->
                     <Grid ColumnDefinitions="*, Auto">
                         <Slider x:Name="SpeedSlider"
                                 Grid.Column="0"

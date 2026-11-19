@@ -20,6 +20,7 @@ public class SimulationEngine
     private int _completedSimDays = 0; // Počet už vyhodnocených celých simulačních dnů
     private readonly Random _random = new();
     
+    public Ship? SelectedShip { get; private set; }
     public Body? SelectedBody { get; private set; }
     private readonly Dictionary<Body, List<WarehouseSample>> _bodyHistories = new();
     
@@ -58,6 +59,12 @@ public class SimulationEngine
         }
 
         StepMovementTo(0.0);
+    }
+    
+    // Zavolá se po kliknutí na loď
+    public void SelectShip(Ship? ship)
+    {
+        SelectedShip = ship;
     }
     
     // Zavolá se po kliknutí na těleso
@@ -309,6 +316,10 @@ public class SimulationEngine
             var targetBody = Scenario.Bodies.FirstOrDefault(b => b.Name.Equals(selectedRule.Destination, StringComparison.OrdinalIgnoreCase));
             if (targetBody != null)
             {
+                ship.OriginBodyName = ship.CurrentBody.Name;
+                ship.FlownPath.Clear();
+                ship.FlownPath.Add((ship.X, ship.Y));
+
                 ship.IsLoading = false;
                 ship.TargetBody = targetBody;
                 ship.CurrentBody = null;
@@ -345,6 +356,7 @@ public class SimulationEngine
             ship.State = ShipState.Docked;
             ship.DaysLoading = 0;
             ship.VisitedGridCells.Clear();
+            ship.FlownPath.Clear();
         }
         else
         {
@@ -352,6 +364,21 @@ public class SimulationEngine
             ship.X += (dx / distance) * stepSpeed;
             ship.Y += (dy / distance) * stepSpeed;
             RecordShipTraffic(oldX, oldY, ship.X, ship.Y, ship);
+            
+            // Přidá bod do uletěné křivky, pokud se loď posunula alespoň o 0.02 jednotky
+            if (ship.FlownPath.Count == 0)
+            {
+                ship.FlownPath.Add((ship.X, ship.Y));
+            }
+            else
+            {
+                var last = ship.FlownPath[^1];
+                double segDist = Math.Sqrt((ship.X - last.X) * (ship.X - last.X) + (ship.Y - last.Y) * (ship.Y - last.Y));
+                if (segDist >= 0.02)
+                {
+                    ship.FlownPath.Add((ship.X, ship.Y));
+                }
+            }
         }
     }
     

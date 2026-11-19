@@ -39,6 +39,8 @@ private void MainWindow_Opened(object? sender, EventArgs e)
         SimCanvas.InitializeSimulation(engine);
         SimCanvas.Focus();
         SimCanvas.BodySelected += UpdateBodyChartUI;
+        SimCanvas.ShipSelected += UpdateShipDetailUI;
+        SimCanvas.FrameRendered += UpdateShipDetailUI;
         engine.SimStepCompleted += () =>
         {
             if (SimCanvas.Engine?.SelectedBody != null)
@@ -99,6 +101,15 @@ protected override void OnKeyDown(KeyEventArgs e)
         ToggleHeatmap();
         e.Handled = true;
     }
+    else if (e.Key == Key.Escape && (SimCanvas?.Engine?.SelectedShip != null || SimCanvas?.Engine?.SelectedBody != null))
+    {
+        SimCanvas.Engine.SelectShip(null);
+        SimCanvas.Engine.SelectBody(null);
+        SimCanvas.InvalidateVisual();
+        UpdateShipDetailUI();
+        UpdateBodyChartUI();
+        e.Handled = true;
+    }
 }
 
 private void UpdateBodyChartUI()
@@ -107,12 +118,12 @@ private void UpdateBodyChartUI()
     if (engine?.SelectedBody == null)
     {
         BodyChartPanel.IsVisible = false;
-        HintPanel.IsVisible = true;
+        UpdateHintVisibility();
         return;
     }
 
-    HintPanel.IsVisible = false;
     BodyChartPanel.IsVisible = true;
+    UpdateHintVisibility();
     BodyChartTitle.Text = $"Sklad: {engine.SelectedBody.Name} (max {engine.SelectedBody.WarehouseCapacity})";
     WarehouseChart.UpdateData(engine.SelectedBodyHistory);
 }
@@ -148,6 +159,55 @@ private void UpdateHeatmapLegend()
     LegendTick2.Text = ((int)Math.Round(maxScale * 0.50)).ToString();
     LegendTick3.Text = ((int)Math.Round(maxScale * 0.75)).ToString();
     LegendTick4.Text = $"{maxScale}+";
+}
+
+private void UpdateShipDetailUI()
+{
+    var ship = SimCanvas?.Engine?.SelectedShip;
+    if (ship == null)
+    {
+        ShipDetailPanel.IsVisible = false;
+        UpdateHintVisibility();
+        return;
+    }
+
+    ShipDetailPanel.IsVisible = true;
+    UpdateHintVisibility();
+
+    ShipTitle.Text = $"Vybraná loď: {ship.Name}";
+    ShipCargoText.Text = $"{ship.Cargo} / {ship.Capacity}";
+    ShipSpeedText.Text = $"{ship.Speed:0.000} j/d";
+
+    if (ship.State == Models.ShipState.InTransit && ship.TargetBody != null)
+    {
+        ShipStateText.Text = "Na cestě";
+        ShipRouteText.Text = $"{ship.OriginBodyName ?? "?"} → {ship.TargetBody.Name}";
+
+        double dx = ship.TargetBody.X - ship.X;
+        double dy = ship.TargetBody.Y - ship.Y;
+        double dist = Math.Sqrt(dx * dx + dy * dy);
+        double eta = ship.Speed > 0 ? dist / ship.Speed : 0.0;
+        ShipEtaText.Text = $"{eta:0.0} d";
+    }
+    else
+    {
+        ShipStateText.Text = ship.IsLoading ? "Zakotveno (nakládka)" : "Zakotveno (vykládka)";
+        ShipRouteText.Text = ship.CurrentBody?.Name ?? "—";
+        ShipEtaText.Text = "—";
+    }
+}
+
+private void UpdateHintVisibility()
+{
+    bool anySelected = SimCanvas?.Engine?.SelectedBody != null || SimCanvas?.Engine?.SelectedShip != null;
+    HintPanel.IsVisible = !anySelected;
+}
+
+private void OnCloseShipDetailClick(object? sender, RoutedEventArgs e)
+{
+    SimCanvas?.Engine?.SelectShip(null);
+    SimCanvas?.InvalidateVisual();
+    UpdateShipDetailUI();
 }
 
 private string ResolveScenarioPath(string scenarioName)

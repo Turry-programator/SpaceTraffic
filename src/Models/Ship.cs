@@ -37,7 +37,8 @@ public class Ship
     public bool IsLoading { get; set; } = false; // true = nakládka (šipka nahoru), false = vykládka (šipka dolů)
 
     public HashSet<(int Col, int Row)> VisitedGridCells { get; } = new();
-    
+    public string? OriginBodyName { get; set; } // Název tělesa, odkud loď odletěla
+    public List<(double X, double Y)> FlownPath { get; } = new(); // Body již uletěné trajektorie
     public double X { get; set; } // Aktuální pozice X
     public double Y { get; set; } // Aktuální pozice Y
 }
