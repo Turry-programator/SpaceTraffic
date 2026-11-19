@@ -22,6 +22,13 @@ public class SimulationEngine
     
     public Body? SelectedBody { get; private set; }
     private readonly Dictionary<Body, List<WarehouseSample>> _bodyHistories = new();
+    
+    // Mřížka pro teplotní (heat) mapu provozu
+    public int GridCols { get; } = 60;
+    public int GridRows { get; } = 60;
+    public double GridHalfSize { get; private set; }
+    public int[,] TrafficGrid { get; private set; }
+    public int MaxTrafficCount { get; private set; } = 0;
 
     public IReadOnlyList<WarehouseSample> SelectedBodyHistory =>
         SelectedBody != null && _bodyHistories.TryGetValue(SelectedBody, out var history)
@@ -35,6 +42,12 @@ public class SimulationEngine
     {
         Scenario = scenario;
 
+        double maxDist = Scenario.Bodies.Any()
+            ? Scenario.Bodies.Max(GetMaxDistanceFromSun)
+            : 10.0;
+        GridHalfSize = maxDist + 1.5;
+        TrafficGrid = new int[GridCols, GridRows];
+        
         // Založení historie a uložení počátečního stavu (den 0) pro všechna tělesa
         foreach (var body in Scenario.Bodies)
         {
@@ -51,6 +64,18 @@ public class SimulationEngine
     public void SelectBody(Body? body)
     {
         SelectedBody = body;
+    }
+    
+    private static double GetMaxDistanceFromSun(Body body)
+    {
+        double total = 0;
+        var current = body;
+        while (current != null)
+        {
+            total += current.OrbitRadius;
+            current = current.Parent;
+        }
+        return total;
     }
     
     // Aktualizace pozic i vyhodnocení celých simulačních dnů podle uplynulého času
@@ -289,6 +314,7 @@ public class SimulationEngine
                 ship.CurrentBody = null;
                 ship.State = ShipState.InTransit;
                 ship.DaysLoading = 0;
+                ship.VisitedGridCells.Clear();
             }
         }
     }
@@ -297,6 +323,9 @@ public class SimulationEngine
     {
         if (ship.TargetBody == null) return;
 
+        double oldX = ship.X;
+        double oldY = ship.Y;
+        
         // Výpočet vzdálenosti k cíli
         double dx = ship.TargetBody.X - ship.X;
         double dy = ship.TargetBody.Y - ship.Y;
@@ -309,16 +338,49 @@ public class SimulationEngine
         {
             ship.X = ship.TargetBody.X;
             ship.Y = ship.TargetBody.Y;
+            RecordShipTraffic(oldX, oldY, ship.X, ship.Y, ship);
+            
             ship.CurrentBody = ship.TargetBody;
             ship.TargetBody = null;
             ship.State = ShipState.Docked;
             ship.DaysLoading = 0;
+            ship.VisitedGridCells.Clear();
         }
         else
         {
             // Posun k cílovému tělesu
             ship.X += (dx / distance) * stepSpeed;
             ship.Y += (dy / distance) * stepSpeed;
+            RecordShipTraffic(oldX, oldY, ship.X, ship.Y, ship);
+        }
+    }
+    
+    private void RecordShipTraffic(double x1, double y1, double x2, double y2, Ship ship)
+    {
+        double cellSize = (2.0 * GridHalfSize) / GridCols;
+        double dist = Math.Sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
+        int steps = Math.Max(1, (int)Math.Ceiling(dist / (cellSize * 0.5)));
+
+        for (int i = 0; i <= steps; i++)
+        {
+            double t = (double)i / steps;
+            double x = x1 + (x2 - x1) * t;
+            double y = y1 + (y2 - y1) * t;
+
+            int col = (int)Math.Floor((x + GridHalfSize) / cellSize);
+            int row = (int)Math.Floor((y + GridHalfSize) / cellSize);
+
+            if (col >= 0 && col < GridCols && row >= 0 && row < GridRows)
+            {
+                if (ship.VisitedGridCells.Add((col, row)))
+                {
+                    int newCount = ++TrafficGrid[col, row];
+                    if (newCount > MaxTrafficCount)
+                    {
+                        MaxTrafficCount = newCount;
+                    }
+                }
+            }
         }
     }
 }

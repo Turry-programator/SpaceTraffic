@@ -1,4 +1,6 @@
-﻿namespace SpaceTraffic.Models;
+﻿using System.Collections.Generic;
+
+namespace SpaceTraffic.Models;
 
 // Strategie nakládání
 public enum ShipStrategy
@@ -34,6 +36,8 @@ public class Ship
     public int DaysLoading { get; set; } = 0; // Počítadlo kolik dní v kuse nakládá
     public bool IsLoading { get; set; } = false; // true = nakládka (šipka nahoru), false = vykládka (šipka dolů)
 
+    public HashSet<(int Col, int Row)> VisitedGridCells { get; } = new();
+    
     public double X { get; set; } // Aktuální pozice X
     public double Y { get; set; } // Aktuální pozice Y
 }

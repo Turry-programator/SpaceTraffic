@@ -45,6 +45,7 @@ private void MainWindow_Opened(object? sender, EventArgs e)
             {
                 WarehouseChart.UpdateData(SimCanvas.Engine.SelectedBodyHistory);
             }
+            UpdateHeatmapLegend();
         };
     }
     catch (Exception ex)
@@ -93,6 +94,11 @@ protected override void OnKeyDown(KeyEventArgs e)
         TogglePause();
         e.Handled = true;
     }
+    else if (e.Key == Key.M)
+    {
+        ToggleHeatmap();
+        e.Handled = true;
+    }
 }
 
 private void UpdateBodyChartUI()
@@ -116,6 +122,32 @@ private void OnCloseBodyChartClick(object? sender, RoutedEventArgs e)
     SimCanvas?.Engine?.SelectBody(null);
     SimCanvas?.InvalidateVisual();
     UpdateBodyChartUI();
+}
+
+private void ToggleHeatmap()
+{
+    if (SimCanvas == null) return;
+
+    SimCanvas.ShowHeatmap = !SimCanvas.ShowHeatmap;
+    ToggleHeatmapButton.Content = SimCanvas.ShowHeatmap ? "M – vypnout mapu" : "M – zapnout mapu";
+    SimCanvas.InvalidateVisual();
+}
+
+private void OnToggleHeatmapClick(object? sender, RoutedEventArgs e)
+{
+    ToggleHeatmap();
+}
+
+private void UpdateHeatmapLegend()
+{
+    var engine = SimCanvas?.Engine;
+    if (engine == null || LegendTick4 == null) return;
+
+    int maxScale = Math.Max(10, engine.MaxTrafficCount);
+    LegendTick1.Text = ((int)Math.Round(maxScale * 0.25)).ToString();
+    LegendTick2.Text = ((int)Math.Round(maxScale * 0.50)).ToString();
+    LegendTick3.Text = ((int)Math.Round(maxScale * 0.75)).ToString();
+    LegendTick4.Text = $"{maxScale}+";
 }
 
 private string ResolveScenarioPath(string scenarioName)

@@ -19,6 +19,7 @@ public class SimulationCanvas : Control
     
     public event Action? BodySelected;
 
+    public bool ShowHeatmap { get; set; } = true;
     public SimulationEngine? Engine => _engine;
     public SimulationCanvas()
     {
@@ -68,6 +69,9 @@ public class SimulationCanvas : Control
         {
             return new Point(center.X + x * scale, center.Y - y * scale);
         }
+        
+        // Vykreslení heat mapy provozu na pozadí
+        DrawHeatmap(context, scale, center);
         
         // Kreslení oběžných drah
         var orbitPen = new Pen(new SolidColorBrush(Color.FromArgb(60, 255, 255, 255)), 1);
@@ -227,5 +231,69 @@ public class SimulationCanvas : Control
             BodySelected?.Invoke();
             InvalidateVisual();
         }
+    }
+    private void DrawHeatmap(DrawingContext context, double scale, Point center)
+    {
+        if (!ShowHeatmap || _engine == null || _engine.MaxTrafficCount <= 0) return;
+
+        int cols = _engine.GridCols;
+        int rows = _engine.GridRows;
+        double halfSize = _engine.GridHalfSize;
+        double cellWorldSize = (2.0 * halfSize) / cols;
+        double cellPixelSize = cellWorldSize * scale;
+
+        int maxScale = Math.Max(3, _engine.MaxTrafficCount);
+
+        for (int col = 0; col < cols; col++)
+        {
+            double worldX = -halfSize + col * cellWorldSize;
+            double screenX = center.X + worldX * scale;
+
+            for (int row = 0; row < rows; row++)
+            {
+                int count = _engine.TrafficGrid[col, row];
+                if (count <= 0) continue;
+
+                double worldYTop = -halfSize + (row + 1) * cellWorldSize;
+                double screenY = center.Y - worldYTop * scale;
+
+                double ratio = Math.Clamp((double)count / maxScale, 0.0, 1.0);
+                Color color = GetHeatmapColor(ratio);
+
+                // +0.5 px zabrání tenkým mezerám mezi sousedními čtverečky při škálování
+                var rect = new Rect(screenX, screenY, cellPixelSize + 0.5, cellPixelSize + 0.5);
+                context.FillRectangle(new SolidColorBrush(color), rect);
+            }
+        }
+    }
+
+    private static Color GetHeatmapColor(double t)
+    {
+        // Přechod: Modrá (0.0) -> Zelená (0.33) -> Žlutá (0.66) -> Červená (1.0)
+        byte r, g, b;
+        if (t < 0.33)
+        {
+            double k = t / 0.33;
+            r = 0;
+            g = (byte)(140 + 80 * k);
+            b = (byte)(255 * (1.0 - k * 0.6));
+        }
+        else if (t < 0.66)
+        {
+            double k = (t - 0.33) / 0.33;
+            r = (byte)(255 * k);
+            g = 220;
+            b = (byte)(100 * (1.0 - k));
+        }
+        else
+        {
+            double k = (t - 0.66) / 0.34;
+            r = 255;
+            g = (byte)(220 * (1.0 - k * 0.8));
+            b = (byte)(30 * k);
+        }
+
+        byte alpha = (byte)(95 + 85 * t);
+        return Color.FromArgb(alpha, r, g, b);
     }
 }

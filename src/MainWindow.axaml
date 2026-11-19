@@ -23,7 +23,7 @@
               Width="310" 
               Margin="16">
 
-            <!-- Horní plovoucí oblast: nápověda a graf skladu -->
+            <!-- Horní plovoucí oblast: nápověda, graf skladu a legenda heat mapy -->
             <StackPanel x:Name="InfoPanelsContainer" 
                         Grid.Row="0" 
                         Spacing="12" 
@@ -68,6 +68,52 @@
 
                         <controls:WarehouseChartControl x:Name="WarehouseChart" 
                                                         Height="175" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Karta s legendou heat mapy provozu -->
+                <Border Background="#CC101522" 
+                        BorderBrush="#33FFFFFF" 
+                        BorderThickness="1" 
+                        CornerRadius="10" 
+                        Padding="12">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Mapa dopravy" 
+                                   FontWeight="Bold" 
+                                   Foreground="White" 
+                                   FontSize="13" />
+
+                        <!-- Barevný gradient legendy -->
+                        <Border Height="12" CornerRadius="4">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
+                                    <GradientStop Color="#66008CFF" Offset="0.0" />
+                                    <GradientStop Color="#8800DC64" Offset="0.33" />
+                                    <GradientStop Color="#99FFDC00" Offset="0.66" />
+                                    <GradientStop Color="#B4FF2D1E" Offset="1.0" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+
+                        <!-- Číselné hodnoty legendy -->
+                        <Grid ColumnDefinitions="*, *, *, *, *">
+                            <TextBlock Grid.Column="0" Text="0"  Foreground="Silver" FontSize="10" HorizontalAlignment="Left" />
+                            <TextBlock x:Name="LegendTick1" Grid.Column="1" Text="2"  Foreground="Silver" FontSize="10" HorizontalAlignment="Center" />
+                            <TextBlock x:Name="LegendTick2" Grid.Column="2" Text="5"  Foreground="Silver" FontSize="10" HorizontalAlignment="Center" />
+                            <TextBlock x:Name="LegendTick3" Grid.Column="3" Text="8"  Foreground="Silver" FontSize="10" HorizontalAlignment="Center" />
+                            <TextBlock x:Name="LegendTick4" Grid.Column="4" Text="10+" Foreground="Silver" FontSize="10" HorizontalAlignment="Right" />
+                        </Grid>
+
+                        <TextBlock Text="Počet lodí přes segment" 
+                                   Foreground="#99FFFFFF" 
+                                   FontSize="10" />
+
+                        <Button x:Name="ToggleHeatmapButton"
+                                Content="M – vypnout mapu"
+                                Click="OnToggleHeatmapClick"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center"
+                                Focusable="False" />
                     </StackPanel>
                 </Border>
             </StackPanel>
