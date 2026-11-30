@@ -86,7 +86,8 @@ public static class ScenarioParser
                         ProdMin = int.Parse(parts[8]),
                         ProdMax = int.Parse(parts[9]),
                         WarehouseCapacity = int.Parse(parts[9]) == 0 ? int.Parse(parts[7]) * 12 : int.Parse(parts[9]) * 365,
-                        CurrentAngle = double.Parse(parts[5], CultureInfo.InvariantCulture)
+                        CurrentAngle = double.Parse(parts[5], CultureInfo.InvariantCulture),
+                        bodyType = Random.Shared.Next(0, 7)
                     });
                     break;
 
@@ -101,16 +102,26 @@ public static class ScenarioParser
                     break;
 
                 case "SHIPS":
+                    double speed = double.Parse(parts[1], CultureInfo.InvariantCulture);
+                    int capacity = int.Parse(parts[3]);
+
+                    // Určení vizuálního typu podle rychlosti a kapacity
+                    ShipVisualType visualType =
+                        capacity >= 40 && speed <= 0.10 ? ShipVisualType.HeavyCargo :
+                        speed >= 0.20 && capacity <= 20 ? ShipVisualType.FastLight :
+                        ShipVisualType.Normal;
+                    
                     // Uložení lodě
                     scenario.Ships.Add(new Ship
                     {
                         Name = parts[0],
-                        Speed = double.Parse(parts[1], CultureInfo.InvariantCulture),
+                        Speed = speed,
                         StartBodyName = parts[2],
-                        Capacity = int.Parse(parts[3]),
+                        Capacity = capacity,
                         TransferSpeed = int.Parse(parts[4]),
                         Strategy = Enum.Parse<ShipStrategy>(parts[5], ignoreCase: true),
-                        MaxLoadTime = parts.Length > 6 ? int.Parse(parts[6]) : 0
+                        MaxLoadTime = parts.Length > 6 ? int.Parse(parts[6]) : 0,
+                        VisualType = visualType
                     });
                     break;
             }

@@ -17,6 +17,13 @@ public enum ShipState
     InTransit
 }
 
+public enum ShipVisualType
+{
+    FastLight,
+    Normal,
+    HeavyCargo
+}
+
 // Třída pro dopravní lodě
 public class Ship
 {
@@ -32,6 +39,8 @@ public class Ship
     public Body? CurrentBody { get; set; } // Aktuální těleso na kterém probíhá nakládání - pokud loď letí je to Null
     public Body? TargetBody { get; set; } // Cílové těleso kde proběhne vykládka - uloží se po vzletu lodi do té doby je to Null
     public int Cargo { get; set; } = 0; // Aktuální počet naložených jednotek nákladu 
+    
+    public ShipVisualType VisualType { get; set; }
     
     public int DaysLoading { get; set; } = 0; // Počítadlo kolik dní v kuse nakládá
     public bool IsLoading { get; set; } = false; // true = nakládka (šipka nahoru), false = vykládka (šipka dolů)

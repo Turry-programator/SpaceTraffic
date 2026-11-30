@@ -15,6 +15,7 @@ public class Body
     public string Name { get; set; } = string.Empty; // Název tělesa
     public BodyType Type { get; set; } // Typ tělesa
     public double Size { get; set; } // Velikost tělesa
+    public int bodyType { get; set; }
     
     public string ParentName { get; set; } = string.Empty; // Jmeno mateřského tělesa
     public Body? Parent { get; set; } // Odkaz na mateřské těleso

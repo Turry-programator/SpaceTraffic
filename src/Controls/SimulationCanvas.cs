@@ -95,6 +95,7 @@ public class SimulationCanvas : Control
         {
             Point screenPos = ToScreen(body.X, body.Y);
             double sizePx = Math.Max(6, body.Size * scale * 0.35);
+            var transform = Matrix.CreateTranslation(screenPos.X, screenPos.Y);
 
             if (body == _engine.SelectedBody)
             {
@@ -110,7 +111,70 @@ public class SimulationCanvas : Control
                 _ => Brushes.White
             };
 
-            context.DrawEllipse(bodyBrush, null, screenPos, sizePx, sizePx);
+            if (body.Type == BodyType.Star)
+            {
+                using (context.PushTransform(transform))
+                {
+                    SpaceModels.DrawSun(context, sizePx);
+                }
+            }
+            else if (body.Type == BodyType.Asteroid)
+            {
+                using (context.PushTransform(transform))
+                {
+                    SpaceModels.DrawAsteroid(context, sizePx);
+                }
+            }
+            else if (body.Type == BodyType.Moon)
+            {
+                using (context.PushTransform(transform))
+                {
+                    SpaceModels.DrawMoon(context, sizePx);
+                }
+            }
+            else if (body.Type == BodyType.Planet)
+            {
+                String bodyName = body.Name;
+                if (bodyName == "Earth")
+                {
+                    using (context.PushTransform(transform))
+                    {
+                        SpaceModels.DrawEarth(context, sizePx);
+                    }
+                }
+                else if (bodyName == "Mars")
+                {
+                    using (context.PushTransform(transform))
+                    {
+                        SpaceModels.DrawMars(context, sizePx);
+                    }
+                }
+                else if (bodyName == "Jupiter")
+                {
+                    using (context.PushTransform(transform))
+                    {
+                        SpaceModels.DrawJupiter(context, sizePx);
+                    }
+                }
+                else if (bodyName == "Saturn")
+                {
+                    using (context.PushTransform(transform))
+                    {
+                        SpaceModels.DrawSaturn(context, sizePx);
+                    }
+                }
+                else
+                {
+                    using (context.PushTransform(transform))
+                    {
+                        SpaceModels.DrawPlanetWithAtmosphere(context, sizePx, body.bodyType);
+                    }
+                }
+            }
+            else
+            {
+                context.DrawEllipse(bodyBrush, null, screenPos, sizePx, sizePx);
+            }
 
             DrawLabelAndGauge(context, screenPos, body.Name, body.Warehouse, body.WarehouseCapacity, sizePx);
         }
@@ -122,8 +186,51 @@ public class SimulationCanvas : Control
         {
             Point shipPos = ToScreen(ship.X, ship.Y);
             double shipSize = scale * 0.12;
+            
+            // Výpočet úhlu jakým směrem letí loď
+            double angleRad = 0;
+            if (ship.State == ShipState.InTransit && ship.TargetBody != null)
+            {
+                double dx = ship.TargetBody.X - ship.X;
+                double dy = -(ship.TargetBody.Y - ship.Y);
+                angleRad = Math.Atan2(dy, dx) + Math.PI / 2.0;
+            }
 
-            context.DrawEllipse(Brushes.LimeGreen, null, shipPos, shipSize, shipSize);
+            if (ship.VisualType == ShipVisualType.Normal)
+            {
+                double modelScale = Math.Clamp(shipSize / 95.0, 0.06, 0.24);
+                var transform = Matrix.CreateRotation(angleRad) * Matrix.CreateTranslation(shipPos.X, shipPos.Y);
+                
+                using (context.PushTransform(transform))
+                {
+                    SpaceModels.DrawNormalShip(modelScale, context);
+                }
+                
+            } 
+            else if (ship.VisualType == ShipVisualType.HeavyCargo)
+            {
+                double modelScale = Math.Clamp(shipSize / 95.0, 0.07, 0.24);
+                var transform = Matrix.CreateRotation(angleRad) * Matrix.CreateTranslation(shipPos.X, shipPos.Y);
+
+                using (context.PushTransform(transform))
+                {
+                    SpaceModels.DrawHeavyCargoShip(modelScale, context);
+                }
+            } 
+            else if (ship.VisualType == ShipVisualType.FastLight)
+            {
+                double modelScale = Math.Clamp(shipSize / 95.0, 0.05, 0.24);
+                var transform = Matrix.CreateRotation(angleRad) * Matrix.CreateTranslation(shipPos.X, shipPos.Y);
+
+                using (context.PushTransform(transform))
+                {
+                    SpaceModels.DrawFastlightShip(modelScale, context);
+                }
+            }
+            else
+            {
+                context.DrawEllipse(Brushes.LimeGreen, null, shipPos, shipSize, shipSize);
+            }
 
             DrawLabelAndGauge(context, shipPos, ship.Name, ship.Cargo, ship.Capacity, shipSize);
 
