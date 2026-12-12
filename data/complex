@@ -34,6 +34,8 @@ Callisto      moon       0.38    Jupiter      0.90          270            4.000
 Saturn        planet     1.05    Sun          8.20          215            0.033457       0          0         0
 Titan         moon       0.40    Saturn       0.70          65             22.700000      250        2         7
 Enceladus     moon       0.08    Saturn       0.45          210            263.000000     120        1         4
+# ↓↓↓↓ takový malý easter egg - můžete hádat odkud to je (jinak to má být jako ukázka planety co nemá svůj model)
+Edmunds'      planet     1.00    Sun          6.10          245            0.183110       0          0         0
 
 
 [DESTINATIONS]
