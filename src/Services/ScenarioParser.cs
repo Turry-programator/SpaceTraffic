@@ -87,7 +87,7 @@ public static class ScenarioParser
                         ProdMax = int.Parse(parts[9]),
                         WarehouseCapacity = int.Parse(parts[9]) == 0 ? int.Parse(parts[7]) * 12 : int.Parse(parts[9]) * 365,
                         CurrentAngle = double.Parse(parts[5], CultureInfo.InvariantCulture),
-                        bodyType = Random.Shared.Next(0, 7)
+                        RandomBodyType = Random.Shared.Next(0, 7)
                     });
                     break;
 

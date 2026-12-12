@@ -5,32 +5,39 @@ using SpaceTraffic.Models;
 
 namespace SpaceTraffic.Services;
 
-public readonly record struct WarehouseSample(DateTime Date, int Warehouse);
+public readonly record struct WarehouseSample(
+    DateTime Date, 
+    int Warehouse,
+    long TotalProduced,
+    long TotalDelivered,
+    long TotalShipped
+);
 
 public class SimulationEngine
 {
     public Scenario Scenario { get; private set; }
     public DateTime CurrentSimTime { get; private set; } = new DateTime(2026, 9, 21);
     
-    public double TotalElapsedDays { get; private set; } = 0.0; // Počítadlo uplynulých dnů
-    public double TimeScale { get; set; } = 1.0;                // Rychlost simulace
-    public bool IsPaused { get; set; } = false;                 // Stav pauzy
+    public double TotalElapsedDays { get; private set; } = 0.0;
+    public double TimeScale { get; set; } = 1.0;         
+    public bool IsPaused { get; set; } = false;                 
     
     private double _targetSimDays = 0.0;
-    private int _completedSimDays = 0; // Počet už vyhodnocených celých simulačních dnů
+    private int _completedSimDays = 0; 
     private readonly Random _random = new();
     
     public Ship? SelectedShip { get; private set; }
     public Body? SelectedBody { get; private set; }
     private readonly Dictionary<Body, List<WarehouseSample>> _bodyHistories = new();
     
-    // Mřížka pro teplotní (heat) mapu provozu
+    // Mřížka pro teplotní heat mapu provozu
     public int GridCols { get; } = 60;
     public int GridRows { get; } = 60;
     public double GridHalfSize { get; private set; }
     public int[,] TrafficGrid { get; private set; }
     public int MaxTrafficCount { get; private set; } = 0;
 
+    // Vrací historii skladu pro vybrané těleso
     public IReadOnlyList<WarehouseSample> SelectedBodyHistory =>
         SelectedBody != null && _bodyHistories.TryGetValue(SelectedBody, out var history)
             ? history
@@ -49,12 +56,12 @@ public class SimulationEngine
         GridHalfSize = maxDist + 1.5;
         TrafficGrid = new int[GridCols, GridRows];
         
-        // Založení historie a uložení počátečního stavu (den 0) pro všechna tělesa
+        // Založení historie a uložení počátečního stavu pro všechna tělesa
         foreach (var body in Scenario.Bodies)
         {
             _bodyHistories[body] = new List<WarehouseSample>
             {
-                new WarehouseSample(CurrentSimTime, body.Warehouse)
+                new WarehouseSample(CurrentSimTime, body.Warehouse, 0, 0, 0)
             };
         }
 
@@ -160,27 +167,43 @@ public class SimulationEngine
     {
         CurrentSimTime = CurrentSimTime.AddDays(1);
 
+        var dailyProduced = new Dictionary<Body, int>();
+        var dailyDelivered = new Dictionary<Body, int>();
+        var dailyShipped = new Dictionary<Body, int>();
+        
         // Generování denní produkce na tělesech
         foreach (var body in Scenario.Bodies)
         {
-            ProcessBodyStep(body);
-
-            if (_bodyHistories.TryGetValue(body, out var history))
-            {
-                history.Add(new WarehouseSample(CurrentSimTime, body.Warehouse));
-            }
+            dailyProduced[body] = ProcessBodyStep(body);
+            dailyDelivered[body] = 0;
+            dailyShipped[body] = 0;
         }
 
         // Zpracování logiky jednotlivých lodí
         foreach (var ship in Scenario.Ships)
         {
-            ProcessShipStep(ship);
+            ProcessShipStep(ship, dailyDelivered, dailyShipped);
         }
 
+        // Uložení historie skladů
+        foreach (var body in Scenario.Bodies)
+        {
+            if (_bodyHistories.TryGetValue(body, out var history))
+            {
+                var last = history[^1];
+                history.Add(new WarehouseSample(
+                    CurrentSimTime,
+                    body.Warehouse,
+                    last.TotalProduced + dailyProduced[body],
+                    last.TotalDelivered + dailyDelivered[body],
+                    last.TotalShipped + dailyShipped[body]
+                ));
+            }
+        }
         SimStepCompleted?.Invoke();
     }
 
-    private void ProcessBodyStep(Body body)
+    private int ProcessBodyStep(Body body)
     {
         int produced = _random.Next(body.ProdMin, body.ProdMax + 1);
         int emptySpace = body.WarehouseCapacity - body.Warehouse;
@@ -189,18 +212,20 @@ public class SimulationEngine
             
         if (produced > 0 && emptySpace < produced) produced = emptySpace;
                 
-        body.Warehouse += produced;    
+        body.Warehouse += produced;
+        
+        return produced;
     }
     
-    private void ProcessShipStep(Ship ship)
+    private void ProcessShipStep(Ship ship, Dictionary<Body, int> dailyDelivered, Dictionary<Body, int> dailyShipped)
     {
         if (ship.State == ShipState.Docked)
         {
-            ProcessDockedShip(ship);
+            ProcessDockedShip(ship, dailyDelivered, dailyShipped);
         }
     }
 
-    private void ProcessDockedShip(Ship ship)
+    private void ProcessDockedShip(Ship ship, Dictionary<Body, int> dailyDelivered, Dictionary<Body, int> dailyShipped)
     {
         if (ship.CurrentBody == null) return;
 
@@ -219,6 +244,7 @@ public class SimulationEngine
                 ship.Cargo -= unloadAmount;
                 ship.CurrentBody.Warehouse += unloadAmount;
                 remainingSpeed -= unloadAmount;
+                dailyDelivered[ship.CurrentBody] += unloadAmount;
             }
 
             if (ship.Cargo == 0 || remainingSpeed > 0)
@@ -243,6 +269,7 @@ public class SimulationEngine
             ship.Cargo += actualTaken;
             ship.CurrentBody.Warehouse -= actualTaken;
             remainingSpeed -= actualTaken;
+            dailyShipped[ship.CurrentBody] += actualTaken;
         }
 
 
@@ -325,7 +352,6 @@ public class SimulationEngine
                 ship.CurrentBody = null;
                 ship.State = ShipState.InTransit;
                 ship.DaysLoading = 0;
-                ship.VisitedGridCells.Clear();
             }
         }
     }
@@ -355,7 +381,6 @@ public class SimulationEngine
             ship.TargetBody = null;
             ship.State = ShipState.Docked;
             ship.DaysLoading = 0;
-            ship.VisitedGridCells.Clear();
             ship.FlownPath.Clear();
         }
         else
@@ -386,6 +411,8 @@ public class SimulationEngine
     {
         double cellSize = (2.0 * GridHalfSize) / GridCols;
         double dist = Math.Sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
+        
+        // Ošetření aby loď při záseku nepřeskočinla nějakou buňku
         int steps = Math.Max(1, (int)Math.Ceiling(dist / (cellSize * 0.5)));
 
         for (int i = 0; i <= steps; i++)
@@ -394,18 +421,28 @@ public class SimulationEngine
             double x = x1 + (x2 - x1) * t;
             double y = y1 + (y2 - y1) * t;
 
+            // Převod souřadnic do indexu mřížky
             int col = (int)Math.Floor((x + GridHalfSize) / cellSize);
             int row = (int)Math.Floor((y + GridHalfSize) / cellSize);
 
-            if (col >= 0 && col < GridCols && row >= 0 && row < GridRows)
+            // Pokud je loď mimo mřížku -> vynulujeme poslední buňku
+            if (col < 0 || col >= GridCols || row < 0 || row >= GridRows)
             {
-                if (ship.VisitedGridCells.Add((col, row)))
+                ship.LastGridCell = null;
+                continue;
+            }
+            
+            var currentCell = (col, row);
+            
+            // Započte průlet buňkou, pokud je aktuální buňka jiná než poslední navštívená
+            if (ship.LastGridCell != currentCell)
+            {
+                ship.LastGridCell = currentCell;
+
+                int newCount = ++TrafficGrid[col, row];
+                if (newCount > MaxTrafficCount)
                 {
-                    int newCount = ++TrafficGrid[col, row];
-                    if (newCount > MaxTrafficCount)
-                    {
-                        MaxTrafficCount = newCount;
-                    }
+                    MaxTrafficCount = newCount;
                 }
             }
         }

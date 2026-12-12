@@ -17,6 +17,7 @@ public enum ShipState
     InTransit
 }
 
+// Vizuální typ loďi
 public enum ShipVisualType
 {
     FastLight,
@@ -40,12 +41,12 @@ public class Ship
     public Body? TargetBody { get; set; } // Cílové těleso kde proběhne vykládka - uloží se po vzletu lodi do té doby je to Null
     public int Cargo { get; set; } = 0; // Aktuální počet naložených jednotek nákladu 
     
-    public ShipVisualType VisualType { get; set; }
+    public ShipVisualType VisualType { get; set; } 
     
     public int DaysLoading { get; set; } = 0; // Počítadlo kolik dní v kuse nakládá
     public bool IsLoading { get; set; } = false; // true = nakládka (šipka nahoru), false = vykládka (šipka dolů)
 
-    public HashSet<(int Col, int Row)> VisitedGridCells { get; } = new();
+    public (int Col, int Row)? LastGridCell { get; set; } // Poslední navštívená buňka
     public string? OriginBodyName { get; set; } // Název tělesa, odkud loď odletěla
     public List<(double X, double Y)> FlownPath { get; } = new(); // Body již uletěné trajektorie
     public double X { get; set; } // Aktuální pozice X

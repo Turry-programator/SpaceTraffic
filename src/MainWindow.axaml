@@ -61,11 +61,12 @@
                                            FontSize="13"
                                            VerticalAlignment="Center" />
                                 <Button Grid.Column="1"
-                                        Content="✕"
-                                        Foreground="LightGray"
+                                        Foreground="Silver"
                                         Click="OnCloseShipDetailClick"
                                         Padding="6,2"
-                                        Focusable="False" />
+                                        Focusable="False">
+                                    <TextBlock Text="✕" Foreground="White" />
+                                </Button>
                             </Grid>
 
                             <Grid ColumnDefinitions="85, *" RowDefinitions="Auto, Auto, Auto, Auto, Auto">
@@ -117,18 +118,39 @@
                                            FontSize="13"
                                            VerticalAlignment="Center" />
                                 <Button Grid.Column="1"
-                                        Content="✕"
-                                        Foreground="LightGray"
+                                        Foreground="Silver"
                                         Click="OnCloseBodyChartClick"
                                         Padding="6,2"
-                                        Focusable="False" />
+                                        Focusable="False">
+                                    <TextBlock Text="✕" Foreground="Silver" />
+                                </Button>
                             </Grid>
 
                             <controls:WarehouseChartControl x:Name="WarehouseChart" 
                                                             Height="175" />
+
+                            <!-- Statistiky vybraného tělesa od začátku simulace -->
+                            <Border BorderBrush="#22FFFFFF" BorderThickness="0,1,0,0" Padding="0,6,0,0">
+                                <Grid ColumnDefinitions="*, *, *">
+                                    <StackPanel Grid.Column="0" HorizontalAlignment="Left">
+                                        <TextBlock Text="Vyprodukováno" Foreground="Silver" FontSize="11" />
+                                        <TextBlock x:Name="BodyProducedText" Text="0 j" Foreground="#38BDF8" FontWeight="SemiBold" FontSize="12" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" HorizontalAlignment="Center">
+                                        <TextBlock Text="Přivezeno" Foreground="Silver" FontSize="11" />
+                                        <TextBlock x:Name="BodyDeliveredText" Text="0 j" Foreground="#4ADE80" FontWeight="SemiBold" FontSize="12" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                                        <TextBlock Text="Odvezeno" Foreground="Silver" FontSize="11" />
+                                        <TextBlock x:Name="BodyShippedText" Text="0 j" Foreground="#F87171" FontWeight="SemiBold" FontSize="12" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
                         </StackPanel>
                     </Border>
-
+                    
                     <!-- Karta s legendou heat mapy provozu -->
                     <Border Background="#CC101522" 
                             BorderBrush="#33FFFFFF" 
@@ -165,12 +187,13 @@
                                        FontSize="10" />
 
                             <Button x:Name="ToggleHeatmapButton"
-                                    Content="M – vypnout mapu"
-                                    Foreground="LightGray"
+                                    Foreground="Silver"
                                     Click="OnToggleHeatmapClick"
                                     HorizontalAlignment="Stretch"
                                     HorizontalContentAlignment="Center"
-                                    Focusable="False" />
+                                    Focusable="False">
+                                <TextBlock Text="M – vypnout mapu" Foreground="Silver" />
+                            </Button>
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -192,18 +215,28 @@
                     <Grid ColumnDefinitions="*, Auto, Auto, Auto, Auto">
                         <Button x:Name="PauseButton" 
                                 Grid.Column="0"
-                                Content="⏸ Pauza" 
                                 Click="OnPauseClick" 
-                                Foreground="LightGray"
+                                Foreground="Silver"
                                 HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Center"
                                 Margin="0,0,6,0"
-                                Focusable="False" />
+                                Focusable="False">
+                            <TextBlock Text="⏸ Pauza" Foreground="Silver" />
+                        </Button>
+
+                        <Button Grid.Column="1" Tag="0.5" Foreground="Silver" Click="OnSpeedPresetClick" Margin="0,0,4,0" Focusable="False">
+                            <TextBlock Text="0.5×" Foreground="Silver" />
+                        </Button>
+                        <Button Grid.Column="2" Tag="1.0" Foreground="Silver" Click="OnSpeedPresetClick" Margin="0,0,4,0" Focusable="False">
+                            <TextBlock Text="1×" Foreground="Silver" />
+                        </Button>
+                        <Button Grid.Column="3" Tag="2.0" Foreground="Silver" Click="OnSpeedPresetClick" Margin="0,0,4,0" Focusable="False">
+                            <TextBlock Text="2×" Foreground="Silver" />
+                        </Button>
+                        <Button Grid.Column="4" Tag="5.0" Foreground="Silver" Click="OnSpeedPresetClick" Focusable="False">
+                            <TextBlock Text="5×" Foreground="Silver" />
+                        </Button>
                         
-                        <Button Grid.Column="1" Content="0.5×" Tag="0.5" Foreground="LightGray" Click="OnSpeedPresetClick" Margin="0,0,4,0" Focusable="False" />
-                        <Button Grid.Column="2" Content="1×"   Tag="1.0" Foreground="LightGray" Click="OnSpeedPresetClick" Margin="0,0,4,0" Focusable="False" />
-                        <Button Grid.Column="3" Content="2×"   Tag="2.0" Foreground="LightGray" Click="OnSpeedPresetClick" Margin="0,0,4,0" Focusable="False" />
-                        <Button Grid.Column="4" Content="5×"   Tag="5.0" Foreground="LightGray" Click="OnSpeedPresetClick" Focusable="False" />
                     </Grid>
 
                     <Grid ColumnDefinitions="*, Auto">

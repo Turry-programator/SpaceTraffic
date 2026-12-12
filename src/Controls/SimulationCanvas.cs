@@ -25,7 +25,7 @@ public class SimulationCanvas : Control
     public SimulationCanvas()
     {
         // Časovač pro plynulé vykreslování
-        _renderTimer = new DispatcherTimer
+        _renderTimer = new DispatcherTimer  
         {
             Interval = TimeSpan.FromMilliseconds(16) // 60 FPS
         };
@@ -94,22 +94,14 @@ public class SimulationCanvas : Control
         foreach (var body in _engine.Scenario.Bodies)
         {
             Point screenPos = ToScreen(body.X, body.Y);
-            double sizePx = Math.Max(6, body.Size * scale * 0.35);
+            double sizePx = Math.Max(6, body.Size * scale * 0.3);
             var transform = Matrix.CreateTranslation(screenPos.X, screenPos.Y);
 
+            // Vykrslení obrysu vybraného tělesa
             if (body == _engine.SelectedBody)
             {
                 context.DrawEllipse(null, selectionPen, screenPos, sizePx + 4, sizePx + 4);
             }
-
-            IBrush bodyBrush = body.Type switch
-            {
-                BodyType.Star => Brushes.Gold,
-                BodyType.Planet => Brushes.DeepSkyBlue,
-                BodyType.Moon => Brushes.LightGray,
-                BodyType.Asteroid => Brushes.SaddleBrown,
-                _ => Brushes.White
-            };
 
             if (body.Type == BodyType.Star)
             {
@@ -122,7 +114,7 @@ public class SimulationCanvas : Control
             {
                 using (context.PushTransform(transform))
                 {
-                    SpaceModels.DrawAsteroid(context, sizePx);
+                    SpaceModels.DrawAsteroid(context, sizePx, body.RandomBodyType);
                 }
             }
             else if (body.Type == BodyType.Moon)
@@ -167,13 +159,9 @@ public class SimulationCanvas : Control
                 {
                     using (context.PushTransform(transform))
                     {
-                        SpaceModels.DrawPlanetWithAtmosphere(context, sizePx, body.bodyType);
+                        SpaceModels.DrawPlanetWithAtmosphere(context, sizePx, body.RandomBodyType);
                     }
                 }
-            }
-            else
-            {
-                context.DrawEllipse(bodyBrush, null, screenPos, sizePx, sizePx);
             }
 
             DrawLabelAndGauge(context, screenPos, body.Name, body.Warehouse, body.WarehouseCapacity, sizePx);
@@ -205,7 +193,6 @@ public class SimulationCanvas : Control
                 {
                     SpaceModels.DrawNormalShip(modelScale, context);
                 }
-                
             } 
             else if (ship.VisualType == ShipVisualType.HeavyCargo)
             {
@@ -226,10 +213,6 @@ public class SimulationCanvas : Control
                 {
                     SpaceModels.DrawFastlightShip(modelScale, context);
                 }
-            }
-            else
-            {
-                context.DrawEllipse(Brushes.LimeGreen, null, shipPos, shipSize, shipSize);
             }
 
             DrawLabelAndGauge(context, shipPos, ship.Name, ship.Cargo, ship.Capacity, shipSize);
@@ -322,8 +305,8 @@ public class SimulationCanvas : Control
         Point clickPos = e.GetPosition(this);
         var (scale, center) = GetTransform();
 
-        // 1. Nejprve kontrola kliknutí na lodě v pohybu
-        Ship? clickedTransitShip = FindShipAt(clickPos, scale, center, onlyInTransit: true);
+        // Nejprve kontrola kliknutí na lodě v pohybu
+        Ship? clickedTransitShip = FindShipAt(clickPos, scale, center);
         if (clickedTransitShip != null)
         {
             _engine.SelectShip(clickedTransitShip);
@@ -332,7 +315,7 @@ public class SimulationCanvas : Control
             return;
         }
 
-        // 2. Kontrola kliknutí na vesmírná tělesa
+        // Kontrola kliknutí na vesmírná tělesa, pokud nenašla loď
         Body? clickedBody = null;
         double closestDist = double.MaxValue;
 
@@ -342,10 +325,12 @@ public class SimulationCanvas : Control
             double sizePx = Math.Max(6, body.Size * scale * 0.35);
             double hitRadius = Math.Max(14, sizePx + 6);
 
+            // Výpočet vzdálenosti mezi bodem kliknutí a tělesem
             double dx = clickPos.X - screenPos.X;
             double dy = clickPos.Y - screenPos.Y;
             double dist = Math.Sqrt(dx * dx + dy * dy);
 
+            // Vybere nejbližší těleso, z kterých byly v radiusu 
             if (dist <= hitRadius && dist < closestDist)
             {
                 closestDist = dist;
@@ -358,6 +343,7 @@ public class SimulationCanvas : Control
             // Pokud je těleso už vybrané a kotví na něm loď, druhým kliknutím vybereme loď
             if (_engine.SelectedBody == clickedBody)
             {
+                // První loď, která je zakotvená na vybraném tělesu
                 var dockedShip = _engine.Scenario.Ships.FirstOrDefault(s => s.State == ShipState.Docked && s.CurrentBody == clickedBody);
                 if (dockedShip != null)
                 {
@@ -373,18 +359,8 @@ public class SimulationCanvas : Control
             InvalidateVisual();
             return;
         }
-
-        // 3. Kontrola případných zakotvených lodí mimo střed tělesa
-        Ship? clickedDockedShip = FindShipAt(clickPos, scale, center, onlyInTransit: false);
-        if (clickedDockedShip != null)
-        {
-            _engine.SelectShip(clickedDockedShip);
-            ShipSelected?.Invoke();
-            InvalidateVisual();
-            return;
-        }
         
-        // 4. Kliknutí do prázdného prostoru zruší výběr lodi i tělesa
+        // Kliknutí do prázdného prostoru zruší výběr lodi i tělesa
         if (_engine.SelectedShip != null || _engine.SelectedBody != null)
         {
             _engine.SelectShip(null);
@@ -395,7 +371,7 @@ public class SimulationCanvas : Control
         }
     }
 
-    private Ship? FindShipAt(Point clickPos, double scale, Point center, bool onlyInTransit)
+    private Ship? FindShipAt(Point clickPos, double scale, Point center)
     {
         Ship? best = null;
         double bestDist = double.MaxValue;
@@ -404,13 +380,16 @@ public class SimulationCanvas : Control
 
         foreach (var ship in _engine!.Scenario.Ships)
         {
-            if (onlyInTransit && ship.State != ShipState.InTransit) continue;
+            if (ship.State != ShipState.InTransit) continue;
 
             Point screenPos = new Point(center.X + ship.X * scale, center.Y - ship.Y * scale);
+            
+            // Výpočet vzdálenosti mezi bodem kliknutí a loďí
             double dx = clickPos.X - screenPos.X;
             double dy = clickPos.Y - screenPos.Y;
             double dist = Math.Sqrt(dx * dx + dy * dy);
 
+            // Vybere nejbližší loď, z kterých byly v radiusu 
             if (dist <= hitRadius && dist < bestDist)
             {
                 bestDist = dist;
@@ -422,11 +401,15 @@ public class SimulationCanvas : Control
     
     private void DrawHeatmap(DrawingContext context, double scale, Point center)
     {
+        // Kontrola vypnuté a zapnuté HeatMapy
         if (!ShowHeatmap || _engine == null || _engine.MaxTrafficCount <= 0) return;
 
+        // Rozměry mřížky
         int cols = _engine.GridCols;
         int rows = _engine.GridRows;
         double halfSize = _engine.GridHalfSize;
+        
+        // Velikost jedné buňky
         double cellWorldSize = (2.0 * halfSize) / cols;
         double cellPixelSize = cellWorldSize * scale;
 
@@ -439,17 +422,19 @@ public class SimulationCanvas : Control
 
             for (int row = 0; row < rows; row++)
             {
+                // Počet zaznamenaných průjezdů
                 int count = _engine.TrafficGrid[col, row];
                 if (count <= 0) continue;
 
                 double worldYTop = -halfSize + (row + 1) * cellWorldSize;
                 double screenY = center.Y - worldYTop * scale;
 
+                // Přepočet hustoty provozu
                 double ratio = Math.Clamp((double)count / maxScale, 0.0, 1.0);
                 Color color = GetHeatmapColor(ratio);
 
-                // +0.5 px zabrání tenkým mezerám mezi sousedními čtverečky při škálování
-                var rect = new Rect(screenX, screenY, cellPixelSize + 0.5, cellPixelSize + 0.5);
+                // +0.1 px zabrání tenkým mezerám mezi sousedními čtverečky
+                var rect = new Rect(screenX, screenY, cellPixelSize + 0.1, cellPixelSize + 0.1);
                 context.FillRectangle(new SolidColorBrush(color), rect);
             }
         }
@@ -486,19 +471,23 @@ public class SimulationCanvas : Control
     }
     private void DrawSelectedShipTrajectory(DrawingContext context, Func<double, double, Point> toScreen)
     {
+        // Vezme aktuální vybranou loď
         var ship = _engine?.SelectedShip;
         if (ship == null || ship.State != ShipState.InTransit || ship.TargetBody == null) return;
 
+        
         Point currentPos = toScreen(ship.X, ship.Y);
         Point targetPos = toScreen(ship.TargetBody.X, ship.TargetBody.Y);
 
-        // 1. Již uletěná část trajektorie (plná zelená čára od místa odletu k lodi)
+        // Již uletěná část trajektorie
         var flownPen = new Pen(Brushes.LimeGreen, 2.2);
         if (ship.FlownPath.Count > 0)
         {
+            // Bod odletu
             Point startPos = toScreen(ship.FlownPath[0].X, ship.FlownPath[0].Y);
             context.DrawEllipse(Brushes.LimeGreen, null, startPos, 3.5, 3.5);
 
+            // Pospojuje body uletěné trasy
             Point prev = startPos;
             for (int i = 1; i < ship.FlownPath.Count; i++)
             {
@@ -509,11 +498,11 @@ public class SimulationCanvas : Control
             context.DrawLine(flownPen, prev, currentPos);
         }
 
-        // 2. Plánovaná část trajektorie (přerušovaná modrá čára od lodi k cílovému tělesu)
+        // Plánovaná část trajektorie 
         var plannedPen = new Pen(Brushes.DeepSkyBlue, 2.0, dashStyle: DashStyle.Dash);
         context.DrawLine(plannedPen, currentPos, targetPos);
 
-        // 3. Výpočet a vykreslení ETA poblíž lodi
+        // Výpočet a vykreslení ETA poblíž lodi
         double dx = ship.TargetBody.X - ship.X;
         double dy = ship.TargetBody.Y - ship.Y;
         double distance = Math.Sqrt(dx * dx + dy * dy);

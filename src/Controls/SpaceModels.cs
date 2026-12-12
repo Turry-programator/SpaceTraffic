@@ -793,7 +793,7 @@ public static class SpaceModels
         }
 
     }
-    public static void DrawAsteroid(DrawingContext context, double r)
+    public static void DrawAsteroid(DrawingContext context, double r, int asteroidType)
     {
         var geometry = new StreamGeometry();
         using (var ctx = geometry.Open())
@@ -835,11 +835,22 @@ public static class SpaceModels
             ( 0.25,  0.10),
         };
         
-        context.DrawGeometry(asteroidBrush, new Pen(Brushes.SpringGreen, r/60), geometry);
-        
+        IBrush featureBrush = asteroidType switch
+        {
+            0 => Brushes.SpringGreen,
+            1 => Brushes.Cyan,
+            2 => Brushes.Gold,
+            3 => Brushes.OrangeRed,
+            4 => Brushes.Violet,
+            5 => Brushes.MintCream,
+            _ => Brushes.Coral
+        };
+
+        context.DrawGeometry(asteroidBrush, new Pen(featureBrush, r / 60), geometry);
+
         foreach (var c in craters)
         {
-            context.DrawEllipse(Brushes.SpringGreen, null, new Point(0 + r * c.dx, 0 + r * c.dy), r * 0.05, r * 0.05);
+            context.DrawEllipse(featureBrush, null, new Point(0 + r * c.dx, 0 + r * c.dy), r * 0.05, r * 0.05);
         }
     }
     public static void DrawPlanetWithAtmosphere(DrawingContext context, double r, int planetType)
